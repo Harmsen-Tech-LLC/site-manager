@@ -1,7 +1,7 @@
 import http from 'node:http';
 import path from 'node:path';
-import { test as base, chromium, expect } from '@playwright/test';
 import type { Worker } from '@playwright/test';
+import { test as base, chromium, expect } from '@playwright/test';
 import type { Site, Usage } from '../../extension/lib.ts';
 
 // The built extension: `npm run test:e2e` runs `npm run build` first.
@@ -25,6 +25,7 @@ interface WorkerFixtures {
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   port: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads a fixture's dependencies from this pattern; this one has none.
     async ({}, use) => {
       const server = http.createServer((request, response) => {
         const host = request.headers.host ?? '';
@@ -45,6 +46,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     { scope: 'worker' },
   ],
 
+  // biome-ignore lint/correctness/noEmptyPattern: as above, no dependencies.
   context: async ({}, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',

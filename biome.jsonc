@@ -1,0 +1,24 @@
+{
+  // Lints and formats TypeScript, JSON, and CSS; runs in `npm test`.
+  // `npm run format` applies the formatting and safe fixes.
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!!**/dist"] },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "all" } },
+  // The pages' templates are whitespace-sensitive and short; they're left as written.
+  "html": { "formatter": { "enabled": false }, "linter": { "enabled": false } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        // The stylesheets are grouped by part of the page, so a rule for one
+        // element can follow a more specific rule for a different one. This
+        // rule flags that order even when the two never match the same element.
+        "noDescendingSpecificity": "off"
+      }
+    }
+  },
+  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
+}

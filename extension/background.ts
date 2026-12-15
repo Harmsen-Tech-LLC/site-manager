@@ -4,18 +4,10 @@
 // State lives in storage, since Chrome stops this worker when it's idle; see
 // state.ts for what's kept.
 
-import {
-  MODE,
-  blockedDomains,
-  blockedPagePath,
-  buildRules,
-  findSite,
-  remainingMs,
-  withTrackedTime,
-} from './lib.ts';
 import type { LimitedSite, Site, Usage } from './lib.ts';
-import { lockHolds } from './lock.ts';
+import { blockedDomains, blockedPagePath, buildRules, findSite, MODE, remainingMs, withTrackedTime } from './lib.ts';
 import type { Lock } from './lock.ts';
+import { lockHolds } from './lock.ts';
 import { loadState, rulesChanged } from './state.ts';
 
 const ALARM = Object.freeze({ TICK: 'tick', LIMIT: 'limit', RESET: 'reset' });
@@ -124,7 +116,7 @@ chrome.runtime.onInstalled.addListener(() => refresh());
 chrome.runtime.onStartup.addListener(() => refresh());
 chrome.alarms.onAlarm.addListener(() => refresh());
 chrome.tabs.onActivated.addListener(() => refresh());
-chrome.tabs.onUpdated.addListener((tabId, change) => {
+chrome.tabs.onUpdated.addListener((_tabId, change) => {
   if (change.url || 'audible' in change) refresh();
 });
 chrome.windows.onFocusChanged.addListener(() => refresh());

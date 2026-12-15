@@ -5,10 +5,10 @@
 // `npm run build` bundles this file with the code it imports and its CSS into
 // one dist/timer.js (see scripts/build.ts), so the extension exposes nothing
 // to websites.
-import { MODE, SECOND_MS, anchorFor, findSite, formatClock, timeLeft } from './lib.ts';
+import { anchorFor, findSite, formatClock, MODE, SECOND_MS, timeLeft } from './lib.ts';
 import { applyChanges, loadState } from './state.ts';
-import tokensCss from './tokens.css';
 import timerCss from './timer.css';
+import tokensCss from './tokens.css';
 
 interface Widget {
   host: HTMLElement;
@@ -19,7 +19,6 @@ interface Widget {
 }
 
 (async () => {
-
   const state = await loadState();
   let widget: Widget | null = null;
 

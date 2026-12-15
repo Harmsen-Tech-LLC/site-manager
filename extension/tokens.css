@@ -99,6 +99,7 @@ a {
 }
 
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden must win over any display rule, like .add-row's flex. */
   display: none !important;
 }
 

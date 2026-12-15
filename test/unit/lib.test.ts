@@ -1,10 +1,7 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { LimitedSite, Site } from '../../extension/lib.ts';
 import {
-  HOUR_MS,
-  MAX_TRACKED_GAP_MS,
-  MINUTE_MS,
-  MODE,
   anchorFor,
   blockedDomains,
   blockedPageSite,
@@ -13,7 +10,11 @@ import {
   formatClock,
   formatMinutes,
   formatResetTime,
+  HOUR_MS,
   lastReset,
+  MAX_TRACKED_GAP_MS,
+  MINUTE_MS,
+  MODE,
   nextReset,
   normalizeDomain,
   parseMinutes,
@@ -24,7 +25,6 @@ import {
   usageFor,
   withTrackedTime,
 } from '../../extension/lib.ts';
-import type { LimitedSite, Site } from '../../extension/lib.ts';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const NOON = at(15, 12);
@@ -156,7 +156,14 @@ test('timeLeft counts the live session and reports the share left', () => {
 
 test('anchorFor snaps a dropped timer to the nearest corner', () => {
   const viewport = { width: 1000, height: 800 };
-  const box = (left: number, top: number) => ({ left, top, right: left + 100, bottom: top + 50, width: 100, height: 50 });
+  const box = (left: number, top: number) => ({
+    left,
+    top,
+    right: left + 100,
+    bottom: top + 50,
+    width: 100,
+    height: 50,
+  });
   assert.deepEqual(anchorFor(box(20, 30), viewport), { horizontal: 'left', vertical: 'top', x: 20, y: 30 });
   assert.deepEqual(anchorFor(box(880, 730), viewport), { horizontal: 'right', vertical: 'bottom', x: 20, y: 20 });
   assert.deepEqual(anchorFor(box(600, 100), viewport), { horizontal: 'right', vertical: 'top', x: 300, y: 100 });
