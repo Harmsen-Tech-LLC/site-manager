@@ -7,6 +7,7 @@ import {
   MODE,
   anchorFor,
   blockedDomains,
+  blockedPageSite,
   buildRules,
   findSite,
   formatClock,
@@ -201,5 +202,14 @@ test('"Forgot code" clears the lock only once its 24-hour wait runs out', () => 
   assert.equal(lockHolds(resetting, now + LOCK_RESET_WAIT_MS - 1), true);
   assert.equal(lockHolds(resetting, now + LOCK_RESET_WAIT_MS), false);
   assert.deepEqual(cancelLockReset(resetting), lock);
+});
+
+test('blockedPageSite trusts only a plain domain from the URL', () => {
+  const page = (site) => `chrome-extension://id/blocked.html?site=${encodeURIComponent(site)}`;
+  assert.equal(blockedPageSite(page('reddit.com')), 'reddit.com');
+  assert.equal(blockedPageSite(page('evil.test/login')), null);
+  assert.equal(blockedPageSite(page('google.com@evil.test')), null);
+  assert.equal(blockedPageSite(page('Reddit.com')), null);
+  assert.equal(blockedPageSite('chrome-extension://id/blocked.html'), null);
 });
 
