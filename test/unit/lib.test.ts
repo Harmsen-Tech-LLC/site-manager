@@ -32,9 +32,10 @@ import {
   timeLeft,
   usageFor,
   withTrackedTime,
-} from '../../extension/lib.js';
+} from '../../extension/lib.ts';
+import type { LimitedSite, Site } from '../../extension/lib.ts';
 
-const at = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
+const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const NOON = at(15, 12);
 const MIDNIGHT = 0;
 const FOUR_AM = 4 * 60;
@@ -54,8 +55,8 @@ test('findSite matches subdomains and prefers the most specific site', () => {
     { domain: 'google.com', mode: MODE.BLOCK },
     { domain: 'mail.google.com', mode: MODE.LIMIT, minutes: 10 },
   ];
-  assert.equal(findSite(sites, 'https://www.google.com/').domain, 'google.com');
-  assert.equal(findSite(sites, 'https://mail.google.com/u/0').domain, 'mail.google.com');
+  assert.equal(findSite(sites, 'https://www.google.com/')?.domain, 'google.com');
+  assert.equal(findSite(sites, 'https://mail.google.com/u/0')?.domain, 'mail.google.com');
   assert.equal(findSite(sites, 'https://notgoogle.com/'), null);
   assert.equal(findSite(sites, 'chrome://extensions'), null);
 });
@@ -115,28 +116,30 @@ test('reset times convert to and from a time input', () => {
 });
 
 test('a site is blocked when listed as blocked or out of time', () => {
-  const sites = [
+  const withTimeLeft: LimitedSite = { domain: 'c.com', mode: MODE.LIMIT, minutes: 5 };
+  const sites: Site[] = [
     { domain: 'a.com', mode: MODE.BLOCK },
     { domain: 'b.com', mode: MODE.LIMIT, minutes: 5 },
-    { domain: 'c.com', mode: MODE.LIMIT, minutes: 5 },
+    withTimeLeft,
   ];
   const usage = { resetAt: TONIGHT, ms: { 'b.com': 5 * MINUTE_MS, 'c.com': 4 * MINUTE_MS } };
   assert.deepEqual([...blockedDomains(sites, usage)], ['a.com', 'b.com']);
-  assert.equal(remainingMs(sites[2], usage), MINUTE_MS);
+  assert.equal(remainingMs(withTimeLeft, usage), MINUTE_MS);
 });
 
 test('buildRules redirects blocked sites and lets a specific site outrank its parent', () => {
-  const sites = [
+  const sites: Site[] = [
     { domain: 'google.com', mode: MODE.BLOCK },
     { domain: 'mail.google.com', mode: MODE.LIMIT, minutes: 10 },
   ];
   const [parent, child] = buildRules(sites, new Set(['google.com']));
+  assert.ok(parent && child);
   assert.deepEqual(parent.action, {
     type: 'redirect',
     redirect: { extensionPath: '/blocked.html?site=google.com' },
   });
   assert.deepEqual(child.action, { type: 'allow' });
-  assert.ok(child.priority > parent.priority);
+  assert.ok((child.priority ?? 0) > (parent.priority ?? 0));
   assert.notEqual(parent.id, child.id);
 });
 
@@ -162,7 +165,7 @@ test('timeLeft counts the live session and reports the share left', () => {
 
 test('anchorFor snaps a dropped timer to the nearest corner', () => {
   const viewport = { width: 1000, height: 800 };
-  const box = (left, top) => ({ left, top, right: left + 100, bottom: top + 50, width: 100, height: 50 });
+  const box = (left: number, top: number) => ({ left, top, right: left + 100, bottom: top + 50, width: 100, height: 50 });
   assert.deepEqual(anchorFor(box(20, 30), viewport), { horizontal: 'left', vertical: 'top', x: 20, y: 30 });
   assert.deepEqual(anchorFor(box(880, 730), viewport), { horizontal: 'right', vertical: 'bottom', x: 20, y: 20 });
   assert.deepEqual(anchorFor(box(600, 100), viewport), { horizontal: 'right', vertical: 'top', x: 300, y: 100 });
@@ -207,7 +210,7 @@ test('"Forgot code" clears the lock only once its 24-hour wait runs out', () => 
 });
 
 test('blockedPageSite trusts only a plain domain from the URL', () => {
-  const page = (site) => `chrome-extension://id/blocked.html?site=${encodeURIComponent(site)}`;
+  const page = (site: string) => `chrome-extension://id/blocked.html?site=${encodeURIComponent(site)}`;
   assert.equal(blockedPageSite(page('reddit.com')), 'reddit.com');
   assert.equal(blockedPageSite(page('evil.test/login')), null);
   assert.equal(blockedPageSite(page('google.com@evil.test')), null);
@@ -220,10 +223,10 @@ test('puttingLoosens: a new limit under a listed parent loosens it', () => {
     { domain: 'wall.com', mode: MODE.BLOCK },
     { domain: 'meter.com', mode: MODE.LIMIT, minutes: 20 },
   ];
-  const limit = (domain, minutes = 5) => ({ domain, mode: MODE.LIMIT, minutes });
-  const block = (domain) => ({ domain, mode: MODE.BLOCK });
+  const limit = (domain: string, minutes = 5): Site => ({ domain, mode: MODE.LIMIT, minutes });
+  const block = (domain: string): Site => ({ domain, mode: MODE.BLOCK });
 
-  assert.equal(governingSite(sites, 'm.wall.com').domain, 'wall.com');
+  assert.equal(governingSite(sites, 'm.wall.com')?.domain, 'wall.com');
   assert.equal(puttingLoosens(sites, limit('m.wall.com')), true);
   assert.equal(puttingLoosens(sites, limit('m.meter.com')), true);
   assert.equal(puttingLoosens(sites, limit('wall.com')), true);

@@ -1,8 +1,17 @@
-import { DEFAULT_RESET_MINUTES, MINUTE_MS, MODE, nextReset } from '../../extension/lib.js';
-import { expect, test } from './fixtures.js';
+import { DEFAULT_RESET_MINUTES, MINUTE_MS, MODE, nextReset } from '../../extension/lib.ts';
+import type { Lock, Site, Tracking, Usage } from '../../extension/lib.ts';
+import { expect, test } from './fixtures.ts';
+import type { Locator } from '@playwright/test';
 
 // Usage as the service worker stores it, for time already spent since the last reset.
-const used = (ms) => ({ resetAt: nextReset(Date.now(), DEFAULT_RESET_MINUTES), ms });
+const used = (ms: Usage['ms']): Usage => ({ resetAt: nextReset(Date.now(), DEFAULT_RESET_MINUTES), ms });
+
+/** Where a visible element sits on the page. */
+async function box(locator: Locator) {
+  const found = await locator.boundingBox();
+  if (!found) throw new Error('The element is not visible');
+  return found;
+}
 
 test('blocks a listed site and its subdomains', async ({ page, setSites, site, blockedPage }) => {
   await setSites([{ domain: 'blocked.test', mode: MODE.BLOCK }]);
@@ -46,7 +55,7 @@ test('counts time on the tab in front and blocks the site when it runs out', asy
 
   await page.goto(site('clock.test'));
   await expect
-    .poll(() => serviceWorker.evaluate(() => chrome.storage.session.get('tracking').then((s) => s.tracking?.domain)))
+    .poll(() => serviceWorker.evaluate(() => chrome.storage.session.get<{ tracking?: Tracking }>('tracking').then((s) => s.tracking?.domain)))
     .toBe('clock.test');
   await expect(page).toHaveURL(blockedPage('clock.test'), { timeout: 15_000 });
 });
@@ -83,7 +92,7 @@ test('the blocked page links only to a plain domain', async ({ page, extensionId
 test('the popup offers no actions for a blocked page with a crafted site', async ({ page, extensionId }) => {
   const crafted = `chrome-extension://${extensionId}/blocked.html?site=${encodeURIComponent('evil.test/x')}`;
   await page.addInitScript((url) => {
-    chrome.tabs.query = async () => [{ url }];
+    chrome.tabs.query = async () => [{ url }] as chrome.tabs.Tab[];
   }, crafted);
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
   await expect(page.getByText('Open a website to block it')).toBeVisible();
@@ -163,7 +172,13 @@ test('a lock code guards removing sites, raising limits, and moving the reset ti
   await expect(minutes).toHaveValue('20');
   await minutes.fill('10');
   await minutes.blur();
-  await expect.poll(() => page.evaluate(() => chrome.storage.local.get('sites').then((s) => s.sites[1].minutes))).toBe(10);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        chrome.storage.local.get<{ sites: Site[] }>('sites').then(({ sites }) => sites.find((s) => s.domain === 'meter.test')),
+      ),
+    )
+    .toMatchObject({ minutes: 10 });
   await page.getByLabel('Add a site').fill('wall.test');
   await page.getByRole('radio', { name: 'Limit' }).check();
   await page.getByRole('button', { name: 'Add' }).click();
@@ -211,7 +226,7 @@ test('"Forgot code" clears the lock after its wait, unless the lock is kept', as
   await lock.getByRole('button', { name: 'Forgot code?' }).click();
   await expect(lock).toContainText('The lock clears');
   await page.evaluate(async () => {
-    const { lock } = await chrome.storage.local.get('lock');
+    const { lock } = await chrome.storage.local.get<{ lock: Lock }>('lock');
     await chrome.storage.local.set({ lock: { ...lock, resetAt: Date.now() - 1 } });
   });
   await setSites([{ domain: 'nudge.test', mode: MODE.BLOCK }]);
@@ -256,7 +271,7 @@ test('shows a timer on a limited site that can be dragged to another corner', as
 
   const timer = page.getByRole('timer', { name: 'Time left on watch.test today' });
   await expect(timer).toHaveText(/^(20:00|19:\d\d)$/);
-  const start = await timer.boundingBox();
+  const start = await box(timer);
   expect(1000 - (start.x + start.width)).toBeLessThan(40);
   expect(700 - (start.y + start.height)).toBeLessThan(40);
 
@@ -272,7 +287,7 @@ test('shows a timer on a limited site that can be dragged to another corner', as
   const other = await context.newPage();
   await other.setViewportSize({ width: 1000, height: 700 });
   await other.goto(site('watch.test'));
-  const moved = await other.getByRole('timer').boundingBox();
+  const moved = await box(other.getByRole('timer'));
   expect(moved.x).toBeLessThan(100);
   expect(moved.y).toBeLessThan(100);
 });
@@ -298,7 +313,7 @@ test('the timer shows on a page with a strict content security policy', async ({
 test('websites can fetch only the blocked page from the extension', async ({ page, site, extensionId }) => {
   await page.goto(site('probe.test'));
   const loads = await page.evaluate(async (base) => {
-    const files = ['blocked.html', 'lib.js', 'state.js', 'timer.bundle.js', 'tokens.css', 'timer.css'];
+    const files = ['blocked.html', 'background.js', 'popup.js', 'timer.js', 'tokens.css', 'timer.css'];
     const results = await Promise.all(
       files.map((file) => fetch(`${base}/${file}`).then(() => true, () => false)),
     );
@@ -306,9 +321,9 @@ test('websites can fetch only the blocked page from the extension', async ({ pag
   }, `chrome-extension://${extensionId}`);
   expect(loads).toEqual({
     'blocked.html': true,
-    'lib.js': false,
-    'state.js': false,
-    'timer.bundle.js': false,
+    'background.js': false,
+    'popup.js': false,
+    'timer.js': false,
     'tokens.css': false,
     'timer.css': false,
   });
