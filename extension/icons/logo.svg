@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Rei(g)n's Horizon mark: a sun rising over a steady line, its hand a clock's. -->
+  <rect width="128" height="128" rx="28" fill="#2d6a5a"/>
+  <path d="M30 84a34 34 0 0 1 68 0z" fill="#e9b872"/>
+  <path d="M64 84L80 64" stroke="#18232e" stroke-width="7" stroke-linecap="round"/>
+  <path d="M20 84h88" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+</svg>

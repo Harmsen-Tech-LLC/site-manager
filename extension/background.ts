@@ -34,7 +34,7 @@ let appliedRules: string | null = null;
 
 function refresh() {
   const run = pending.then(update);
-  pending = run.catch((error) => console.error('Site Blocker could not update', error));
+  pending = run.catch((error) => console.error('Rei(g)n could not update', error));
   return run;
 }
 

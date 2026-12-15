@@ -1,5 +1,6 @@
 /* Shared by the popup, the blocked page, and the on-page timer (whose shadow
-   root matches :host). Green is time left; red is time up. */
+   root matches :host). Green is time left; red is time up. Morning is the
+   brand's warm accent: the (g) in Rei(g)n. */
 :root,
 :host {
   --paper: #eef1f4;
@@ -9,6 +10,8 @@
   --line: #ccd4dc;
   --meter: #2d6a5a;
   --spent: #b8293f;
+  /* A deeper amber than the logo's #e9b872, which is too faint on light grounds. */
+  --morning: #9a5b12;
   --radius: 6px;
   --font: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
 
@@ -30,6 +33,7 @@
     --line: #3a4653;
     --meter: #5fb39b;
     --spent: #f06c7f;
+    --morning: #e9b872;
   }
 }
 
@@ -96,4 +100,14 @@ a {
 
 [hidden] {
   display: none !important;
+}
+
+/* The name, written as the brand writes it: Rei in green, (g) in morning, n. */
+.wordmark {
+  color: var(--meter);
+  font-weight: 600;
+}
+
+.wordmark-g {
+  color: var(--morning);
 }

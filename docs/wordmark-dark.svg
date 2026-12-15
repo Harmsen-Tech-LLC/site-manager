@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="72" viewBox="0 0 300 72" role="img" aria-label="Rei(g)n">
+  <svg x="0" y="4" width="64" height="64" viewBox="0 0 128 128">
+    <rect width="128" height="128" rx="28" fill="#2d6a5a"/>
+  <path d="M30 84a34 34 0 0 1 68 0z" fill="#e9b872"/>
+  <path d="M64 84L80 64" stroke="#18232e" stroke-width="7" stroke-linecap="round"/>
+  <path d="M20 84h88" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+  </svg>
+  <text x="80" y="50" font-family="Avenir Next, Avenir, Segoe UI, system-ui, sans-serif" font-size="42" font-weight="600" fill="#5fb39b">Rei<tspan fill="#e9b872">(g)</tspan>n</text>
+</svg>
