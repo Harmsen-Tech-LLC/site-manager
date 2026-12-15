@@ -291,3 +291,13 @@ input[type="number"] {
   width: 10em;
 }
 
+button.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+  text-decoration: underline;
+}
+

@@ -259,6 +259,25 @@ export async function makeLock(code) {
   return { salt: toBase64(salt), hash: await hashCode(code, salt) };
 }
 
+// Forgetting the code is no reason to lose every site: "Forgot code" clears
+// the lock after this wait, long enough that a craving passes first.
+export const LOCK_RESET_WAIT_MS = 24 * HOUR_MS;
+
+/** The lock with its "Forgot code" wait started at `now`. */
+export function startLockReset(lock, now) {
+  return { ...lock, resetAt: now + LOCK_RESET_WAIT_MS };
+}
+
+/** The lock with no "Forgot code" wait running. */
+export function cancelLockReset({ resetAt, ...lock }) {
+  return lock;
+}
+
+/** True when a lock is set and its "Forgot code" wait, if any, hasn't run out. */
+export function lockHolds(lock, now) {
+  return Boolean(lock) && !(lock.resetAt <= now);
+}
+
 /** True when `code` is the one `lock` was made from. */
 export async function matchesLock(lock, code) {
   return (await hashCode(code, fromBase64(lock.salt))) === lock.hash;

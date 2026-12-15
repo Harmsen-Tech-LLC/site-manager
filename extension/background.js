@@ -10,6 +10,7 @@ import {
   blockedPagePath,
   buildRules,
   findSite,
+  lockHolds,
   remainingMs,
   withTrackedTime,
 } from './lib.js';
@@ -38,7 +39,9 @@ function refresh() {
 
 async function update() {
   const now = Date.now();
-  const { sites, resetMinutes, usage, tracking } = await loadState();
+  const { sites, resetMinutes, usage, tracking, lock } = await loadState();
+  // The minute tick clears a lock whose "Forgot code" wait has run out.
+  if (lock && !lockHolds(lock, now)) await chrome.storage.local.set({ lock: null });
 
   const today = withTrackedTime(usage, tracking, now, resetMinutes);
   const blocked = blockedDomains(sites, today);

@@ -65,6 +65,16 @@
         <input type="password" name="code" aria-label="Lock code" autocomplete="off">
         <button type="submit" class="secondary">Unlock</button>
       </form>
+      <button type="button" class="link" data-action="forgot-code">Forgot code?</button>
+    </template>
+
+    <template id="lock-resetting">
+      <p class="hint">Locked. The lock clears <strong data-field="reset-at"></strong>, 24 hours after you said you forgot the code.</p>
+      <form class="lock-form" data-action="unlock" novalidate>
+        <input type="password" name="code" aria-label="Lock code" autocomplete="off">
+        <button type="submit" class="secondary">Unlock</button>
+      </form>
+      <button type="button" class="link" data-action="keep-lock">Keep the lock</button>
     </template>
 
     <template id="lock-open">

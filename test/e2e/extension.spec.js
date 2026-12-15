@@ -179,6 +179,33 @@ test('a lock code guards removing sites, raising limits, and moving the reset ti
   await expect(page.getByRole('button', { name: 'Remove wall.test' })).toBeEnabled();
 });
 
+test('"Forgot code" clears the lock after its wait, unless the lock is kept', async ({
+  page,
+  setSites,
+  extensionId,
+}) => {
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  const lock = page.getByRole('region', { name: 'Lock' });
+  await lock.getByLabel('New lock code').fill('2468');
+  await lock.getByRole('button', { name: 'Set lock' }).click();
+
+  await lock.getByRole('button', { name: 'Forgot code?' }).click();
+  await expect(lock).toContainText('The lock clears');
+  await lock.getByRole('button', { name: 'Keep the lock' }).click();
+  await expect(lock.getByRole('button', { name: 'Forgot code?' })).toBeVisible();
+
+  // Wind the clock forward: a wait that has run out is cleared on the next update.
+  await lock.getByRole('button', { name: 'Forgot code?' }).click();
+  await expect(lock).toContainText('The lock clears');
+  await page.evaluate(async () => {
+    const { lock } = await chrome.storage.local.get('lock');
+    await chrome.storage.local.set({ lock: { ...lock, resetAt: Date.now() - 1 } });
+  });
+  await setSites([{ domain: 'nudge.test', mode: MODE.BLOCK }]);
+  await expect.poll(() => page.evaluate(() => chrome.storage.local.get('lock').then((s) => s.lock))).toBeNull();
+  await expect(lock.getByRole('button', { name: 'Set lock' })).toBeVisible();
+});
+
 test('the popup sets when limits reset, and the blocked page says it', async ({
   context,
   page,

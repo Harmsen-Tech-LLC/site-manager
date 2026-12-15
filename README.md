@@ -25,8 +25,8 @@ To keep yourself honest, set a **lock code** at the bottom of the popup. While i
 still add sites and lower limits, but removing a site, raising a limit, turning a block into a limit,
 or moving the reset time needs the code. Entering it unlocks the popup until you close it. The code is
 stored only as a salted hash. It's a speed bump, not a guarantee: you can still turn the extension off
-in `chrome://extensions`, and if you forget the code, removing and reinstalling the extension clears
-it along with your sites.
+in `chrome://extensions`. If you forget the code, click **Forgot code?**: the lock clears itself 24
+hours later, and entering the code or clicking **Keep the lock** before then cancels it.
 
 - A site covers its subdomains: `youtube.com` also covers `www.youtube.com` and `m.youtube.com`.
 - The most specific site wins, so a 10-minute limit on `mail.google.com` still works under a block on
