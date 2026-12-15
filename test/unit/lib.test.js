@@ -1,0 +1,159 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  HOUR_MS,
+  MAX_TRACKED_GAP_MS,
+  MINUTE_MS,
+  MODE,
+  anchorFor,
+  blockedDomains,
+  buildRules,
+  findSite,
+  formatClock,
+  formatMinutes,
+  formatResetTime,
+  lastReset,
+  nextReset,
+  normalizeDomain,
+  parseMinutes,
+  parseTimeInput,
+  remainingMs,
+  timeInputValue,
+  timeLeft,
+  usageFor,
+  withTrackedTime,
+} from '../../extension/lib.js';
+
+const at = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
+const NOON = at(15, 12);
+const MIDNIGHT = 0;
+const FOUR_AM = 4 * 60;
+const TONIGHT = at(16, 0);
+
+test('normalizeDomain keeps the host and drops www', () => {
+  assert.equal(normalizeDomain('https://www.YouTube.com/watch?v=1'), 'youtube.com');
+  assert.equal(normalizeDomain('  reddit.com/r/all '), 'reddit.com');
+  assert.equal(normalizeDomain('mail.google.com'), 'mail.google.com');
+  assert.equal(normalizeDomain('reddit'), null);
+  assert.equal(normalizeDomain(''), null);
+  assert.equal(normalizeDomain('http://'), null);
+});
+
+test('findSite matches subdomains and prefers the most specific site', () => {
+  const sites = [
+    { domain: 'google.com', mode: MODE.BLOCK },
+    { domain: 'mail.google.com', mode: MODE.LIMIT, minutes: 10 },
+  ];
+  assert.equal(findSite(sites, 'https://www.google.com/').domain, 'google.com');
+  assert.equal(findSite(sites, 'https://mail.google.com/u/0').domain, 'mail.google.com');
+  assert.equal(findSite(sites, 'https://notgoogle.com/'), null);
+  assert.equal(findSite(sites, 'chrome://extensions'), null);
+});
+
+test('parseMinutes accepts whole minutes up to a day', () => {
+  assert.equal(parseMinutes('30'), 30);
+  assert.equal(parseMinutes('0'), null);
+  assert.equal(parseMinutes('1.5'), null);
+  assert.equal(parseMinutes('1441'), null);
+  assert.equal(parseMinutes('abc'), null);
+});
+
+test('withTrackedTime adds time since the last flush', () => {
+  const usage = { resetAt: TONIGHT, ms: { 'youtube.com': MINUTE_MS } };
+  const tracking = { domain: 'youtube.com', since: NOON - 30_000 };
+  assert.equal(withTrackedTime(usage, tracking, NOON, MIDNIGHT).ms['youtube.com'], MINUTE_MS + 30_000);
+});
+
+test('withTrackedTime caps a long gap, as after sleep', () => {
+  const tracking = { domain: 'youtube.com', since: NOON - 3 * HOUR_MS };
+  assert.equal(withTrackedTime(null, tracking, NOON, MIDNIGHT).ms['youtube.com'], MAX_TRACKED_GAP_MS);
+});
+
+test('usage past its reset counts as nothing', () => {
+  const yesterday = { resetAt: at(15, 0), ms: { 'youtube.com': 999 * MINUTE_MS } };
+  assert.deepEqual(usageFor(yesterday, NOON, MIDNIGHT), { resetAt: TONIGHT, ms: {} });
+});
+
+test('tracked time before a reset does not count toward the new day', () => {
+  const tracking = { domain: 'youtube.com', since: at(16, 3, 59) };
+  assert.equal(withTrackedTime(null, tracking, at(16, 4) + 10_000, FOUR_AM).ms['youtube.com'], 10_000);
+});
+
+test('the reset falls at the chosen time, today or tomorrow', () => {
+  assert.equal(nextReset(at(15, 2), FOUR_AM), at(15, 4));
+  assert.equal(nextReset(at(15, 4), FOUR_AM), at(16, 4));
+  assert.equal(lastReset(at(15, 2), FOUR_AM), at(14, 4));
+  assert.equal(lastReset(NOON, FOUR_AM), at(15, 4));
+  assert.equal(nextReset(NOON, MIDNIGHT), TONIGHT);
+});
+
+test('a later reset time keeps the time already used', () => {
+  const used = { resetAt: TONIGHT, ms: { 'youtube.com': 20 * MINUTE_MS } };
+  assert.deepEqual(usageFor(used, at(15, 23), FOUR_AM), { resetAt: at(16, 4), ms: used.ms });
+  assert.deepEqual(usageFor(used, at(16, 1), FOUR_AM), { resetAt: at(16, 4), ms: {} });
+});
+
+test('reset times convert to and from a time input', () => {
+  assert.equal(timeInputValue(FOUR_AM + 30), '04:30');
+  assert.equal(timeInputValue(MIDNIGHT), '00:00');
+  assert.equal(parseTimeInput('04:30'), FOUR_AM + 30);
+  assert.equal(parseTimeInput('23:59'), 23 * 60 + 59);
+  assert.equal(parseTimeInput('24:00'), null);
+  assert.equal(parseTimeInput(''), null);
+  assert.equal(formatResetTime(MIDNIGHT), 'midnight');
+  assert.equal(formatResetTime(FOUR_AM + 30, 'en-US'), '4:30 AM');
+});
+
+test('a site is blocked when listed as blocked or out of time', () => {
+  const sites = [
+    { domain: 'a.com', mode: MODE.BLOCK },
+    { domain: 'b.com', mode: MODE.LIMIT, minutes: 5 },
+    { domain: 'c.com', mode: MODE.LIMIT, minutes: 5 },
+  ];
+  const usage = { resetAt: TONIGHT, ms: { 'b.com': 5 * MINUTE_MS, 'c.com': 4 * MINUTE_MS } };
+  assert.deepEqual([...blockedDomains(sites, usage)], ['a.com', 'b.com']);
+  assert.equal(remainingMs(sites[2], usage), MINUTE_MS);
+});
+
+test('buildRules redirects blocked sites and lets a specific site outrank its parent', () => {
+  const sites = [
+    { domain: 'google.com', mode: MODE.BLOCK },
+    { domain: 'mail.google.com', mode: MODE.LIMIT, minutes: 10 },
+  ];
+  const [parent, child] = buildRules(sites, new Set(['google.com']));
+  assert.deepEqual(parent.action, {
+    type: 'redirect',
+    redirect: { extensionPath: '/blocked.html?site=google.com' },
+  });
+  assert.deepEqual(child.action, { type: 'allow' });
+  assert.ok(child.priority > parent.priority);
+  assert.notEqual(parent.id, child.id);
+});
+
+test('formatClock and formatMinutes read naturally', () => {
+  assert.equal(formatClock(18 * MINUTE_MS + 41_200), '18:42');
+  assert.equal(formatClock(65 * MINUTE_MS + 9_000), '1:05:09');
+  assert.equal(formatClock(-5), '0:00');
+  assert.equal(formatMinutes(1), '1 minute');
+  assert.equal(formatMinutes(30), '30 minutes');
+});
+
+test('timeLeft counts the live session and reports the share left', () => {
+  const site = { domain: 'youtube.com', mode: MODE.LIMIT, minutes: 10 };
+  const state = {
+    usage: { resetAt: TONIGHT, ms: { 'youtube.com': 4 * MINUTE_MS } },
+    tracking: { domain: 'youtube.com', since: NOON - MINUTE_MS },
+    resetMinutes: MIDNIGHT,
+  };
+  assert.deepEqual(timeLeft(site, state, NOON), { ms: 5 * MINUTE_MS, share: 0.5, spent: false });
+  const spent = { ...state, usage: { resetAt: TONIGHT, ms: { 'youtube.com': 10 * MINUTE_MS } } };
+  assert.deepEqual(timeLeft(site, spent, NOON), { ms: 0, share: 0, spent: true });
+});
+
+test('anchorFor snaps a dropped timer to the nearest corner', () => {
+  const viewport = { width: 1000, height: 800 };
+  const box = (left, top) => ({ left, top, right: left + 100, bottom: top + 50, width: 100, height: 50 });
+  assert.deepEqual(anchorFor(box(20, 30), viewport), { horizontal: 'left', vertical: 'top', x: 20, y: 30 });
+  assert.deepEqual(anchorFor(box(880, 730), viewport), { horizontal: 'right', vertical: 'bottom', x: 20, y: 20 });
+  assert.deepEqual(anchorFor(box(600, 100), viewport), { horizontal: 'right', vertical: 'top', x: 300, y: 100 });
+});

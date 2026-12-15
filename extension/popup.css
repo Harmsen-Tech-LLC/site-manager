@@ -1,0 +1,242 @@
+body {
+  width: 340px;
+  padding: 16px;
+  display: grid;
+  gap: 20px;
+}
+
+/* The tab you're on: the countdown is the one big thing in the popup. */
+.current {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.domain {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.status,
+.caption,
+.hint {
+  color: var(--muted);
+}
+
+.caption strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.current:not(.is-spent) .when-spent,
+.site:not(.is-spent) .when-spent,
+.is-spent .when-left {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.limit-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+/* Controls */
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 5px 12px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--surface);
+  cursor: pointer;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--ink);
+}
+
+input {
+  font: inherit;
+  color: inherit;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+input[type="number"] {
+  width: 4.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  color: var(--spent);
+}
+
+.error:empty {
+  display: none;
+}
+
+/* Your sites */
+.sites h2,
+.add > label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.site-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.site {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.site-domain {
+  grid-area: 1 / 1;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.site-status {
+  grid-area: 1 / 2;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.site.is-spent .site-status {
+  color: var(--spent);
+}
+
+.remove {
+  grid-area: 1 / 3;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.remove:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.site .meter {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.site .minutes {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.site .minutes input {
+  width: 4em;
+  padding: 2px 6px;
+}
+
+/* Add a site */
+.add {
+  display: grid;
+  gap: 8px;
+}
+
+.add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.add-row button {
+  margin-left: auto;
+}
+
+.minutes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.mode {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.mode label {
+  position: relative;
+}
+
+.mode input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.mode span {
+  display: block;
+  padding: 5px 12px;
+  color: var(--muted);
+}
+
+.mode input:checked + span {
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+.mode:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Daily reset time */
+.reset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.reset input {
+  padding: 2px 6px;
+}

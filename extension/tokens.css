@@ -1,0 +1,99 @@
+/* Shared by the popup, the blocked page, and the on-page timer (whose shadow
+   root matches :host). Green is time left; red is time up. */
+:root,
+:host {
+  --paper: #eef1f4;
+  --surface: #ffffff;
+  --ink: #18232e;
+  --muted: #5e6b78;
+  --line: #ccd4dc;
+  --meter: #2d6a5a;
+  --spent: #b8293f;
+  --radius: 6px;
+  --font: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+
+  color-scheme: light dark;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  :host {
+    --paper: #1b232b;
+    --surface: #24303b;
+    --ink: #e8edf2;
+    --muted: #9aa7b4;
+    --line: #3a4653;
+    --meter: #5fb39b;
+    --spent: #f06c7f;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.clock {
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-spent .clock {
+  color: var(--spent);
+}
+
+.meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.meter::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: calc(var(--left, 1) * 100%);
+  background: var(--meter);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[hidden] {
+  display: none !important;
+}

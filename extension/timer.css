@@ -1,0 +1,35 @@
+/* The on-page timer, inside a shadow root so the page's styles can't reach it.
+   Loaded after tokens.css, so `all: initial` clears what tokens.css sets on
+   :host; the custom properties survive it. */
+:host {
+  all: initial;
+  position: fixed;
+  z-index: 2147483647;
+}
+
+.timer {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.timer.is-dragging {
+  cursor: grabbing;
+}
+
+.timer .clock {
+  font-size: 22px;
+}
+
+.timer .meter {
+  height: 4px;
+}

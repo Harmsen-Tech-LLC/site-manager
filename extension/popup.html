@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Site Blocker</title>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <section id="current" class="current" aria-label="This tab"></section>
+
+    <section class="sites" aria-labelledby="sites-heading">
+      <h2 id="sites-heading">Your sites</h2>
+      <ul id="site-list" class="site-list"></ul>
+      <p id="empty" class="hint" hidden>No sites yet. Block the site you’re on, or add one below.</p>
+    </section>
+
+    <form id="add-form" class="add" novalidate>
+      <label for="add-domain">Add a site</label>
+      <input id="add-domain" name="domain" placeholder="example.com" autocomplete="off" spellcheck="false">
+      <div class="add-row">
+        <fieldset class="mode">
+          <legend class="visually-hidden">What to do with it</legend>
+          <label><input type="radio" name="mode" value="block" checked><span>Block</span></label>
+          <label><input type="radio" name="mode" value="limit"><span>Limit</span></label>
+        </fieldset>
+        <label class="minutes" data-field="minutes" hidden>
+          <input type="number" name="minutes" min="1" step="1" aria-label="Minutes a day">
+          min a day
+        </label>
+        <button type="submit">Add</button>
+      </div>
+      <p id="add-error" class="error" role="alert"></p>
+    </form>
+
+    <label class="reset">
+      Limits reset each day at
+      <input id="reset-time" type="time" required>
+    </label>
+
+    <template id="current-none">
+      <p class="hint">Open a website to block it or give it a daily time limit.</p>
+    </template>
+
+    <template id="current-new">
+      <h1 class="domain" data-field="domain"></h1>
+      <div class="actions">
+        <button type="button" data-action="block">Block</button>
+        <form class="limit-form" data-action="limit" novalidate>
+          <input type="number" name="minutes" min="1" step="1" aria-label="Minutes a day">
+          <span>min a day</span>
+          <button type="submit" class="secondary">Set limit</button>
+        </form>
+      </div>
+      <p class="error" data-field="error" role="alert"></p>
+    </template>
+
+    <template id="current-blocked">
+      <h1 class="domain" data-field="domain"></h1>
+      <p class="status">is blocked.</p>
+    </template>
+
+    <template id="current-limit">
+      <p class="clock" data-field="time"></p>
+      <p class="caption">
+        <span class="when-left">left on <strong data-field="domain"></strong> today</span>
+        <span class="when-spent">Time’s up on <strong data-field="domain"></strong> for today</span>
+      </p>
+      <div class="meter" data-field="meter"></div>
+    </template>
+
+    <template id="site-row">
+      <li class="site">
+        <span class="site-domain" data-field="domain"></span>
+        <button type="button" class="remove" data-action="remove">Remove</button>
+      </li>
+    </template>
+
+    <template id="site-row-blocked">
+      <span class="site-status">Blocked</span>
+    </template>
+
+    <template id="site-row-limit">
+      <div class="meter" data-field="meter"></div>
+      <span class="site-status">
+        <span class="when-left"><span data-field="time"></span> left</span>
+        <span class="when-spent">Time’s up</span>
+      </span>
+      <label class="minutes">
+        <input type="number" min="1" step="1" data-action="minutes">
+        min a day
+      </label>
+    </template>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
