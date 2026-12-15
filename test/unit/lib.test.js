@@ -16,7 +16,9 @@ import {
   LOCK_RESET_WAIT_MS,
   cancelLockReset,
   lockHolds,
+  governingSite,
   loosens,
+  puttingLoosens,
   makeLock,
   matchesLock,
   startLockReset,
@@ -211,5 +213,26 @@ test('blockedPageSite trusts only a plain domain from the URL', () => {
   assert.equal(blockedPageSite(page('google.com@evil.test')), null);
   assert.equal(blockedPageSite(page('Reddit.com')), null);
   assert.equal(blockedPageSite('chrome-extension://id/blocked.html'), null);
+});
+
+test('puttingLoosens: a new limit under a listed parent loosens it', () => {
+  const sites = [
+    { domain: 'wall.com', mode: MODE.BLOCK },
+    { domain: 'meter.com', mode: MODE.LIMIT, minutes: 20 },
+  ];
+  const limit = (domain, minutes = 5) => ({ domain, mode: MODE.LIMIT, minutes });
+  const block = (domain) => ({ domain, mode: MODE.BLOCK });
+
+  assert.equal(governingSite(sites, 'm.wall.com').domain, 'wall.com');
+  assert.equal(puttingLoosens(sites, limit('m.wall.com')), true);
+  assert.equal(puttingLoosens(sites, limit('m.meter.com')), true);
+  assert.equal(puttingLoosens(sites, limit('wall.com')), true);
+  assert.equal(puttingLoosens(sites, limit('meter.com', 30)), true);
+
+  assert.equal(puttingLoosens(sites, block('m.meter.com')), false);
+  assert.equal(puttingLoosens(sites, block('m.wall.com')), false);
+  assert.equal(puttingLoosens(sites, limit('meter.com', 10)), false);
+  assert.equal(puttingLoosens(sites, limit('other.com')), false);
+  assert.equal(puttingLoosens(sites, limit('wallcom.com')), false);
 });
 

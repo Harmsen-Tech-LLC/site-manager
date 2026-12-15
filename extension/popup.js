@@ -9,9 +9,11 @@ import {
   formatClock,
   MIN_LOCK_CODE_LENGTH,
   hostOf,
+  governingSite,
   loosens,
   cancelLockReset,
   lockHolds,
+  puttingLoosens,
   makeLock,
   matchesLock,
   startLockReset,
@@ -208,8 +210,8 @@ addForm.addEventListener('submit', async (event) => {
     addError.textContent = MESSAGE.badDomain;
   } else if (mode === MODE.LIMIT && !minutes) {
     addError.textContent = MESSAGE.badMinutes;
-  } else if (isLocked() && loosens(siteFor(domain), { domain, mode, minutes })) {
-    addError.textContent = MESSAGE.lockedAdd(domain);
+  } else if (isLocked() && puttingLoosens(state.sites, { domain, mode, minutes })) {
+    addError.textContent = MESSAGE.lockedAdd(governingSite(state.sites, domain).domain);
   } else {
     addError.textContent = '';
     await putSite(mode === MODE.LIMIT ? { domain, mode, minutes } : { domain, mode });

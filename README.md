@@ -23,7 +23,7 @@ Limited groups; click a group's name to open or close it, and the popup remember
 
 To keep yourself honest, set a **lock code** at the bottom of the popup. While it's locked, you can
 still add sites and lower limits, but removing a site, raising a limit, turning a block into a limit,
-or moving the reset time needs the code. Entering it unlocks the popup until you close it. The code is
+adding a limit on a subdomain of a listed site, or moving the reset time needs the code. Entering it unlocks the popup until you close it. The code is
 stored only as a salted hash. It's a speed bump, not a guarantee: you can still turn the extension off
 in `chrome://extensions`. If you forget the code, click **Forgot code?**: the lock clears itself 24
 hours later, and entering the code or clicking **Keep the lock** before then cancels it.

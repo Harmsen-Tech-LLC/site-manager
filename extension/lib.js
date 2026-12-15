@@ -60,12 +60,10 @@ export function labelCount(domain) {
 }
 
 /**
- * The listed site that governs a URL: the most specific domain covering its
- * host, so a limit on mail.google.com wins over a block on google.com.
+ * The listed site that governs a host: the most specific domain covering it,
+ * so a limit on mail.google.com wins over a block on google.com.
  */
-export function findSite(sites, url) {
-  const host = hostOf(url);
-  if (!host) return null;
+export function governingSite(sites, host) {
   let best = null;
   for (const site of sites) {
     if (coversHost(site.domain, host) && (!best || labelCount(site.domain) > labelCount(best.domain))) {
@@ -73,6 +71,12 @@ export function findSite(sites, url) {
     }
   }
   return best;
+}
+
+/** The listed site that governs a web page's URL (see governingSite). */
+export function findSite(sites, url) {
+  const host = hostOf(url);
+  return host ? governingSite(sites, host) : null;
 }
 
 /** Whole minutes from a form field, or null when out of range. */
@@ -240,6 +244,18 @@ export function loosens(before, after) {
   if (!after) return true;
   if (before.mode === MODE.BLOCK) return after.mode !== MODE.BLOCK;
   return after.mode === MODE.LIMIT && after.minutes > before.minutes;
+}
+
+/**
+ * True when putting `site` into `sites` makes anything easier to visit. A rule
+ * on a subdomain outranks its parent's, so a new limit under a listed parent
+ * loosens it: m.youtube.com with a limit opens a blocked youtube.com, or adds
+ * a second daily budget to a limited one. A new block never loosens anything.
+ */
+export function puttingLoosens(sites, site) {
+  const governing = governingSite(sites, site.domain);
+  if (governing?.domain === site.domain) return loosens(governing, site);
+  return Boolean(governing) && site.mode === MODE.LIMIT;
 }
 
 export const MIN_LOCK_CODE_LENGTH = 4;
