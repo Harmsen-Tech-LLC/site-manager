@@ -3,28 +3,30 @@ import {
   BLOCKED_PAGE,
   DEFAULT_LIMIT_MINUTES,
   MAX_LIMIT_MINUTES,
-  MIN_LOCK_CODE_LENGTH,
   MODE,
   SECOND_MS,
   blockedPageSite,
-  cancelLockReset,
   findSite,
   formatClock,
   governingSite,
   hostOf,
-  lockHolds,
-  loosens,
-  makeLock,
-  matchesLock,
   normalizeDomain,
   parseMinutes,
   parseTimeInput,
-  puttingLoosens,
-  startLockReset,
   timeInputValue,
   timeLeft,
 } from './lib.ts';
 import type { Mode, Site } from './lib.ts';
+import {
+  MIN_LOCK_CODE_LENGTH,
+  cancelLockReset,
+  lockHolds,
+  loosens,
+  makeLock,
+  matchesLock,
+  puttingLoosens,
+  startLockReset,
+} from './lock.ts';
 import { applyChanges, loadState } from './state.ts';
 import type { State } from './state.ts';
 

@@ -1,5 +1,6 @@
 import { DEFAULT_RESET_MINUTES, MINUTE_MS, MODE, nextReset } from '../../extension/lib.ts';
-import type { Lock, Site, Tracking, Usage } from '../../extension/lib.ts';
+import type { Site, Tracking, Usage } from '../../extension/lib.ts';
+import type { Lock } from '../../extension/lock.ts';
 import { expect, test } from './fixtures.ts';
 import type { Locator } from '@playwright/test';
 
