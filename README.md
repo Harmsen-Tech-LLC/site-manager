@@ -1,6 +1,12 @@
-# Site Blocker
+# Rei(g)n
 
-A Chrome extension that blocks sites outright, or gives them a daily time limit.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/wordmark-dark.svg">
+  <img src="docs/wordmark.svg" alt="Rei(g)n" height="56">
+</picture>
+
+Rein in the sites that take your time, and reign over the rest of it. A Chrome extension that blocks
+sites outright, or gives them a daily time limit.
 
 | Popup | On the page | When time runs out |
 | --- | --- | --- |
@@ -11,7 +17,7 @@ A Chrome extension that blocks sites outright, or gives them a daily time limit.
 1. Open `chrome://extensions` and turn on **Developer mode** (top right).
 2. Run `npm install && npm run build` in this repo. It builds the extension into `dist/`.
 3. Click **Load unpacked** and choose the `dist` folder in this repo.
-4. Pin Site Blocker from the puzzle-piece menu so its button stays in the toolbar.
+4. Pin Rei(g)n from the puzzle-piece menu so its button stays in the toolbar.
 
 After changing the code, run `npm run build` again, then click the reload arrow on the extension's card.
 
@@ -52,6 +58,7 @@ at least 30 seconds, so a Chrome Web Store build could run up to 30 seconds over
 ```sh
 npm install
 npm run build                    # builds the extension into dist/
+npm run icons                    # renders the PNG icons from extension/icons/*.svg after a logo change
 npm test                         # type-checks everything, then runs the unit tests for extension/lib.ts
 npx playwright install chromium  # once, for the browser tests
 npm run test:e2e                 # builds, then loads the extension in Chromium and checks blocking and timing
@@ -67,5 +74,7 @@ The browser tests map every `*.test` host to a local server, so they need no net
 | `extension/dom.ts` | Typed element lookups and template filling for the popup and blocked page. |
 | `extension/popup.*` | The toolbar popup. |
 | `extension/blocked.*` | The page shown in place of a blocked site. |
+| `extension/icons/` | The logo (`logo.svg`, and `logo-small.svg` for 16 and 32 px) and the PNGs rendered from it. |
 | `extension/timer.*` | The countdown shown on pages of sites with a limit. |
 | `scripts/build.ts` | Bundles each script with esbuild and copies the pages, styles, and manifest into `dist/`. |
+| `scripts/render-icons.ts` | Renders the PNG icons from the logo SVGs with Playwright's Chromium. |

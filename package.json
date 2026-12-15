@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.ts",
+    "icons": "node scripts/render-icons.ts",
     "typecheck": "tsc",
     "test": "npm run typecheck && node --test 'test/unit/*.test.ts'",
     "pretest:e2e": "npm run build",

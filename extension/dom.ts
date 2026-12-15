@@ -7,7 +7,7 @@ type ElementType<T extends Element> = abstract new (...args: never[]) => T;
 /** The element `selector` finds in `root`, which must be a `type`. */
 export function find<T extends Element>(root: ParentNode, selector: string, type: ElementType<T>): T {
   const node = root.querySelector(selector);
-  if (!(node instanceof type)) throw new Error(`Site Blocker: no ${type.name} matches ${selector}`);
+  if (!(node instanceof type)) throw new Error(`Rei(g)n: no ${type.name} matches ${selector}`);
   return node;
 }
 
