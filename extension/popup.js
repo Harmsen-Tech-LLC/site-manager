@@ -6,7 +6,11 @@ import {
   SECOND_MS,
   findSite,
   formatClock,
+  MIN_LOCK_CODE_LENGTH,
   hostOf,
+  loosens,
+  makeLock,
+  matchesLock,
   normalizeDomain,
   parseMinutes,
   parseTimeInput,
@@ -19,10 +23,18 @@ const BLOCKED_PAGE_URL = chrome.runtime.getURL(BLOCKED_PAGE);
 const MESSAGE = Object.freeze({
   badDomain: 'Enter a website address, like example.com.',
   badMinutes: `Enter a limit from 1 to ${MAX_LIMIT_MINUTES} minutes.`,
+  shortCode: `Use at least ${MIN_LOCK_CODE_LENGTH} characters.`,
+  wrongCode: 'That isn’t the code.',
+  locked: 'Unlock first: the lock stops you raising limits.',
+  lockedAdd: (domain) => `Unlock first: that would loosen the rule on ${domain}.`,
 });
 
 let state = null;
 let tabUrl = null;
+// With a lock code set, the popup opens locked; entering the code unlocks it
+// until the popup closes.
+let unlocked = false;
+const isLocked = () => Boolean(state.lock) && !unlocked;
 
 const current = document.getElementById('current');
 const groups = document.querySelectorAll('[data-group]');
@@ -30,6 +42,8 @@ const empty = document.getElementById('empty');
 const addForm = document.getElementById('add-form');
 const addError = document.getElementById('add-error');
 const resetTime = document.getElementById('reset-time');
+const lockView = document.getElementById('lock-view');
+const lockError = document.getElementById('lock-error');
 
 const clone = (id) => document.getElementById(id).content.cloneNode(true);
 const fill = (root, field, text) => {
@@ -115,6 +129,7 @@ function renderList() {
     fill(group, 'count', members.length);
     group.querySelector('[data-field="list"]').replaceChildren(...members.map(siteRow));
   }
+  applyLock();
 }
 
 for (const group of groups) {
@@ -148,7 +163,9 @@ function siteRow(site) {
   minutes.setAttribute('aria-label', `Minutes a day on ${site.domain}`);
   minutes.addEventListener('change', () => {
     const value = parseMinutes(minutes.value);
-    if (!value) {
+    const raised = isLocked() && loosens(site, { ...site, minutes: value });
+    lockError.textContent = raised ? MESSAGE.locked : '';
+    if (!value || raised) {
       minutes.value = site.minutes;
       return;
     }
@@ -185,6 +202,8 @@ addForm.addEventListener('submit', async (event) => {
     addError.textContent = MESSAGE.badDomain;
   } else if (mode === MODE.LIMIT && !minutes) {
     addError.textContent = MESSAGE.badMinutes;
+  } else if (isLocked() && loosens(siteFor(domain), { domain, mode, minutes })) {
+    addError.textContent = MESSAGE.lockedAdd(domain);
   } else {
     addError.textContent = '';
     await putSite(mode === MODE.LIMIT ? { domain, mode, minutes } : { domain, mode });
@@ -202,9 +221,52 @@ resetTime.addEventListener('change', () => {
   else chrome.storage.local.set({ resetMinutes: minutes });
 });
 
+// Locked, the popup turns off what only loosens rules: Remove and the reset
+// time. Limit fields stay on, since lowering a limit is fine.
+function applyLock() {
+  const locked = isLocked();
+  for (const button of document.querySelectorAll('[data-action="remove"]')) button.disabled = locked;
+  resetTime.disabled = locked;
+}
+
+function renderLock() {
+  const id = !state.lock ? 'lock-none' : unlocked ? 'lock-open' : 'lock-locked';
+  lockView.replaceChildren(clone(id));
+  applyLock();
+}
+
+lockView.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const code = form.code.value;
+  if (form.dataset.action === 'set-lock') {
+    if (code.length < MIN_LOCK_CODE_LENGTH) {
+      lockError.textContent = MESSAGE.shortCode;
+      return;
+    }
+    lockError.textContent = '';
+    await chrome.storage.local.set({ lock: await makeLock(code) });
+  } else if (await matchesLock(state.lock, code)) {
+    lockError.textContent = '';
+    unlocked = true;
+    renderLock();
+  } else {
+    lockError.textContent = MESSAGE.wrongCode;
+    form.code.select();
+  }
+});
+
+lockView.addEventListener('click', (event) => {
+  if (event.target.closest('[data-action="remove-lock"]') && unlocked) {
+    unlocked = false;
+    chrome.storage.local.set({ lock: null });
+  }
+});
+
 function onStorageChanged(changes, area) {
   applyChanges(state, changes, area);
   if (area === 'local' && changes.resetMinutes) renderResetTime();
+  if (area === 'local' && changes.lock) renderLock();
   // Re-render the list only when it changes, so typing in it isn't interrupted.
   if (area === 'local' && changes.sites) {
     renderCurrent();
@@ -225,6 +287,7 @@ async function start() {
   renderResetTime();
   renderCurrent();
   renderList();
+  renderLock();
   renderClocks();
   setInterval(renderClocks, SECOND_MS);
 }

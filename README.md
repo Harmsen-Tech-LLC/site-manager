@@ -21,6 +21,13 @@ Click the toolbar button on any site to **Block** it or **Set limit** in minutes
 site by address, change a limit, or remove a site from the list. The list is split into Blocked and
 Limited groups; click a group's name to open or close it, and the popup remembers which are open.
 
+To keep yourself honest, set a **lock code** at the bottom of the popup. While it's locked, you can
+still add sites and lower limits, but removing a site, raising a limit, turning a block into a limit,
+or moving the reset time needs the code. Entering it unlocks the popup until you close it. The code is
+stored only as a salted hash. It's a speed bump, not a guarantee: you can still turn the extension off
+in `chrome://extensions`, and if you forget the code, removing and reinstalling the extension clears
+it along with your sites.
+
 - A site covers its subdomains: `youtube.com` also covers `www.youtube.com` and `m.youtube.com`.
 - The most specific site wins, so a 10-minute limit on `mail.google.com` still works under a block on
   `google.com`.

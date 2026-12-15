@@ -125,6 +125,60 @@ test('the popup groups blocked and limited sites, and remembers a closed group',
   await expect(limited.getByText('c.test')).toBeVisible();
 });
 
+test('a lock code guards removing sites, raising limits, and moving the reset time', async ({
+  page,
+  setSites,
+  extensionId,
+}) => {
+  await setSites([
+    { domain: 'wall.test', mode: MODE.BLOCK },
+    { domain: 'meter.test', mode: MODE.LIMIT, minutes: 20 },
+  ]);
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  const lock = page.getByRole('region', { name: 'Lock' });
+
+  await lock.getByLabel('New lock code').fill('12');
+  await lock.getByRole('button', { name: 'Set lock' }).click();
+  await expect(lock.getByRole('alert')).toHaveText('Use at least 4 characters.');
+  await lock.getByLabel('New lock code').fill('2468');
+  await lock.getByRole('button', { name: 'Set lock' }).click();
+  await expect(lock.getByText(/^Locked\./)).toBeVisible();
+
+  // Locked: what loosens a rule is refused, and what tightens one still works.
+  await expect(page.getByRole('button', { name: 'Remove wall.test' })).toBeDisabled();
+  await expect(page.getByLabel('Limits reset each day at')).toBeDisabled();
+  const minutes = page.getByLabel('Minutes a day on meter.test');
+  await minutes.fill('45');
+  await minutes.blur();
+  await expect(minutes).toHaveValue('20');
+  await minutes.fill('10');
+  await minutes.blur();
+  await expect.poll(() => page.evaluate(() => chrome.storage.local.get('sites').then((s) => s.sites[1].minutes))).toBe(10);
+  await page.getByLabel('Add a site').fill('wall.test');
+  await page.getByRole('radio', { name: 'Limit' }).check();
+  await page.getByRole('button', { name: 'Add' }).click();
+  await expect(page.locator('#add-error')).toHaveText('Unlock first: that would loosen the rule on wall.test.');
+
+  await lock.getByLabel('Lock code').fill('1357');
+  await lock.getByRole('button', { name: 'Unlock' }).click();
+  await expect(lock.getByRole('alert')).toHaveText('That isn’t the code.');
+  await lock.getByLabel('Lock code').fill('2468');
+  await lock.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page.getByRole('button', { name: 'Remove wall.test' })).toBeEnabled();
+
+  // Reopening the popup locks it again.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Remove wall.test' })).toBeDisabled();
+  const stored = await page.evaluate(() => chrome.storage.local.get('lock').then((s) => s.lock));
+  expect(JSON.stringify(stored)).not.toContain('2468');
+
+  await lock.getByLabel('Lock code').fill('2468');
+  await lock.getByRole('button', { name: 'Unlock' }).click();
+  await lock.getByRole('button', { name: 'Remove lock' }).click();
+  await expect(lock.getByRole('button', { name: 'Set lock' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove wall.test' })).toBeEnabled();
+});
+
 test('the popup sets when limits reset, and the blocked page says it', async ({
   context,
   page,

@@ -156,9 +156,15 @@ input[type="number"] {
   font-size: 12px;
 }
 
-.remove:hover {
+.remove:hover:enabled {
   color: var(--ink);
   text-decoration: underline;
+}
+
+.remove:disabled,
+.reset input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .site .meter {
@@ -255,3 +261,33 @@ input[type="number"] {
 .reset input {
   padding: 2px 6px;
 }
+
+/* Lock */
+.lock {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.lock h2 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.lock-view {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.lock-form {
+  display: flex;
+  gap: 8px;
+}
+
+.lock-form input {
+  width: 10em;
+}
+

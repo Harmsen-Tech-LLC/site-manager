@@ -219,3 +219,47 @@ export function anchorFor(rect, viewport) {
     y: Math.round(vertical === 'top' ? rect.top : viewport.height - rect.bottom),
   };
 }
+
+/**
+ * True when changing a site's rule from `before` to `after` makes it easier to
+ * visit: removing it, turning a block into a limit, or raising a limit. With a
+ * lock code set, only these changes need the code.
+ */
+export function loosens(before, after) {
+  if (!before) return false;
+  if (!after) return true;
+  if (before.mode === MODE.BLOCK) return after.mode !== MODE.BLOCK;
+  return after.mode === MODE.LIMIT && after.minutes > before.minutes;
+}
+
+export const MIN_LOCK_CODE_LENGTH = 4;
+// OWASP's recommended PBKDF2-SHA256 work factor. The lock is a speed bump, not
+// a vault (anyone can clear it from DevTools), but the code may be one used
+// elsewhere, so it's stored only as a slow, salted hash.
+const LOCK_HASH_ITERATIONS = 600_000;
+const LOCK_SALT_BYTES = 16;
+const LOCK_HASH_BITS = 256;
+
+const toBase64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
+async function hashCode(code, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: LOCK_HASH_ITERATIONS },
+    key,
+    LOCK_HASH_BITS,
+  );
+  return toBase64(bits);
+}
+
+/** The stored form of a lock code: { salt, hash }, never the code itself. */
+export async function makeLock(code) {
+  const salt = crypto.getRandomValues(new Uint8Array(LOCK_SALT_BYTES));
+  return { salt: toBase64(salt), hash: await hashCode(code, salt) };
+}
+
+/** True when `code` is the one `lock` was made from. */
+export async function matchesLock(lock, code) {
+  return (await hashCode(code, fromBase64(lock.salt))) === lock.hash;
+}
