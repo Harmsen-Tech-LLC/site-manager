@@ -9,8 +9,9 @@ A Chrome extension that blocks sites outright, or gives them a daily time limit.
 ## Install
 
 1. Open `chrome://extensions` and turn on **Developer mode** (top right).
-2. Click **Load unpacked** and choose the `extension` folder in this repo.
-3. Pin Site Blocker from the puzzle-piece menu so its button stays in the toolbar.
+2. Run `npm install && npm run build` in this repo. It bundles the on-page timer into `extension/timer.bundle.js`.
+3. Click **Load unpacked** and choose the `extension` folder in this repo.
+4. Pin Site Blocker from the puzzle-piece menu so its button stays in the toolbar.
 
 After changing the code, click the reload arrow on the extension's card.
 
@@ -42,9 +43,10 @@ at least 30 seconds, so a Chrome Web Store build could run up to 30 seconds over
 
 ```sh
 npm install
+npm run build                    # bundles the timer; run it again after changing timer.js or what it imports
 npm test                         # unit tests for the logic in extension/lib.js
 npx playwright install chromium  # once, for the browser tests
-npm run test:e2e                 # loads the extension in Chromium and checks blocking and timing
+npm run test:e2e                 # builds, then loads the extension in Chromium and checks blocking and timing
 ```
 
 The browser tests map every `*.test` host to a local server, so they need no network.
@@ -56,4 +58,4 @@ The browser tests map every `*.test` host to a local server, so they need no net
 | `extension/state.js` | Reads the stored sites, reset time, usage, and tracking, with defaults. |
 | `extension/popup.*` | The toolbar popup. |
 | `extension/blocked.*` | The page shown in place of a blocked site. |
-| `extension/timer.*` | The countdown shown on pages of sites with a limit. |
+| `extension/timer.*` | The countdown shown on pages of sites with a limit, bundled into `timer.bundle.js`. |

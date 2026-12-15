@@ -31,18 +31,6 @@
         "http://*/*",
         "https://*/*"
       ]
-    },
-    {
-      "resources": [
-        "lib.js",
-        "state.js",
-        "tokens.css",
-        "timer.css"
-      ],
-      "matches": [
-        "http://*/*",
-        "https://*/*"
-      ]
     }
   ],
   "content_scripts": [
@@ -52,7 +40,7 @@
         "https://*/*"
       ],
       "js": [
-        "timer.js"
+        "timer.bundle.js"
       ]
     }
   ]

@@ -171,3 +171,22 @@ test('the timer shows on a page with a strict content security policy', async ({
   await page.goto(site('strict.test'));
   await expect(page.getByRole('timer')).toHaveText(/^(15:00|14:\d\d)$/);
 });
+
+test('websites can fetch only the blocked page from the extension', async ({ page, site, extensionId }) => {
+  await page.goto(site('probe.test'));
+  const loads = await page.evaluate(async (base) => {
+    const files = ['blocked.html', 'lib.js', 'state.js', 'timer.bundle.js', 'tokens.css', 'timer.css'];
+    const results = await Promise.all(
+      files.map((file) => fetch(`${base}/${file}`).then(() => true, () => false)),
+    );
+    return Object.fromEntries(files.map((file, i) => [file, results[i]]));
+  }, `chrome-extension://${extensionId}`);
+  expect(loads).toEqual({
+    'blocked.html': true,
+    'lib.js': false,
+    'state.js': false,
+    'timer.bundle.js': false,
+    'tokens.css': false,
+    'timer.css': false,
+  });
+});
