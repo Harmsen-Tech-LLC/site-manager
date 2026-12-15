@@ -10,11 +10,12 @@ import {
   blockedPagePath,
   buildRules,
   findSite,
-  lockHolds,
   remainingMs,
   withTrackedTime,
 } from './lib.ts';
 import type { LimitedSite, Site, Usage } from './lib.ts';
+import { lockHolds } from './lock.ts';
+import type { Lock } from './lock.ts';
 import { loadState, rulesChanged } from './state.ts';
 
 const ALARM = Object.freeze({ TICK: 'tick', LIMIT: 'limit', RESET: 'reset' });
@@ -41,8 +42,7 @@ function refresh() {
 async function update() {
   const now = Date.now();
   const { sites, resetMinutes, usage, tracking, lock } = await loadState();
-  // The minute tick clears a lock whose "Forgot code" wait has run out.
-  if (lock && !lockHolds(lock, now)) await chrome.storage.local.set({ lock: null });
+  await clearEndedLock(lock, now);
 
   const today = withTrackedTime(usage, tracking, now, resetMinutes);
   const blocked = blockedDomains(sites, today);
@@ -53,6 +53,12 @@ async function update() {
   await chrome.storage.local.set({ usage: today });
   await chrome.storage.session.set({ tracking: site ? { domain: site.domain, since: now } : null });
   await scheduleAlarms(site, today, now);
+}
+
+// A lock whose "Forgot code" wait has run out is cleared here, so at most a
+// minute late: the tick runs an update every minute.
+async function clearEndedLock(lock: Lock | null, now: number): Promise<void> {
+  if (lock && !lockHolds(lock, now)) await chrome.storage.local.set({ lock: null });
 }
 
 async function applyRules(rules: chrome.declarativeNetRequest.Rule[]): Promise<void> {

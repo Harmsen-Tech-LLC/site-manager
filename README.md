@@ -59,7 +59,7 @@ at least 30 seconds, so a Chrome Web Store build could run up to 30 seconds over
 npm install
 npm run build                    # builds the extension into dist/
 npm run icons                    # renders the PNG icons from extension/icons/*.svg after a logo change
-npm test                         # type-checks everything, then runs the unit tests for extension/lib.ts
+npm test                         # type-checks everything, then runs the unit tests for lib.ts and lock.ts
 npx playwright install chromium  # once, for the browser tests
 npm run test:e2e                 # builds, then loads the extension in Chromium and checks blocking and timing
 ```
@@ -69,7 +69,8 @@ The browser tests map every `*.test` host to a local server, so they need no net
 | File | What it does |
 | --- | --- |
 | `extension/background.ts` | Keeps Chrome's blocking rules in step with the site list, and counts time. |
-| `extension/lib.ts` | Pure logic and types shared by every page: matching sites, usage, resets, rules, the lock, and formatting. |
+| `extension/lib.ts` | Pure logic and types shared by every page: matching sites, usage, resets, rules, and formatting. |
+| `extension/lock.ts` | The lock code: what counts as loosening a rule, the salted hash, and the "Forgot code" wait. |
 | `extension/state.ts` | Reads the stored sites, reset time, usage, tracking, and lock, with defaults. |
 | `extension/dom.ts` | Typed element lookups and template filling for the popup and blocked page. |
 | `extension/popup.*` | The toolbar popup. |

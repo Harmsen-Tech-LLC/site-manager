@@ -1,29 +1,29 @@
 // Reads everything the extension keeps, with defaults, for every page, the
-// on-page timer, and the service worker alike.
-//   local.sites         [{ domain, mode: 'block' }, { domain, mode: 'limit', minutes }]
-//   local.resetMinutes  when limits reset, in minutes past local midnight
-//   local.usage         { resetAt, ms: { [domain]: milliseconds since the last reset } }
-//   local.timerPosition where the on-page timer sits (see anchorFor in lib.ts)
-//   local.openGroups    { block, limit }: which site groups the popup shows open
-//   local.lock          { salt, hash, resetAt? } of the lock code (see makeLock in lib.ts), or
-//                       null; resetAt is when a "Forgot code" wait clears it
-//   session.tracking    { domain, since } for the limited site in front right now
-// The popup writes sites, resetMinutes, openGroups, and lock, the on-page timer writes its
-// position, the service worker writes usage and tracking, and clears lock when its wait ends.
+// on-page timer, and the service worker alike: LocalState and SessionState
+// below. Who writes what:
+//   the popup           sites, resetMinutes, openGroups, and lock
+//   the on-page timer   timerPosition
+//   the service worker  usage and tracking, and clears a lock whose "Forgot code" wait ended
 
 import { DEFAULT_OPEN_GROUPS, DEFAULT_RESET_MINUTES, DEFAULT_TIMER_POSITION } from './lib.ts';
-import type { Lock, Mode, Site, TimerPosition, Tracking, Usage } from './lib.ts';
+import type { Mode, Site, TimerPosition, Tracking, Usage } from './lib.ts';
+import type { Lock } from './lock.ts';
 
 export interface LocalState {
   sites: Site[];
+  /** When limits reset, in minutes past local midnight. */
   resetMinutes: number;
   usage: Usage | null;
+  /** Where the on-page timer sits (see anchorFor in lib.ts). */
   timerPosition: TimerPosition;
+  /** Which site groups the popup shows open. */
   openGroups: Record<Mode, boolean>;
+  /** The lock code's hash (see makeLock in lock.ts), or null with no lock. */
   lock: Lock | null;
 }
 
 export interface SessionState {
+  /** The limited site in front right now; session storage, so it ends with Chrome. */
   tracking: Tracking | null;
 }
 
