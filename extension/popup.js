@@ -9,8 +9,11 @@ import {
   MIN_LOCK_CODE_LENGTH,
   hostOf,
   loosens,
+  cancelLockReset,
+  lockHolds,
   makeLock,
   matchesLock,
+  startLockReset,
   normalizeDomain,
   parseMinutes,
   parseTimeInput,
@@ -34,7 +37,9 @@ let tabUrl = null;
 // With a lock code set, the popup opens locked; entering the code unlocks it
 // until the popup closes.
 let unlocked = false;
-const isLocked = () => Boolean(state.lock) && !unlocked;
+const isLocked = () => lockHolds(state.lock, Date.now()) && !unlocked;
+const formatResetAt = (time) =>
+  new Date(time).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
 
 const current = document.getElementById('current');
 const groups = document.querySelectorAll('[data-group]');
@@ -230,8 +235,11 @@ function applyLock() {
 }
 
 function renderLock() {
-  const id = !state.lock ? 'lock-none' : unlocked ? 'lock-open' : 'lock-locked';
-  lockView.replaceChildren(clone(id));
+  const lock = lockHolds(state.lock, Date.now()) ? state.lock : null;
+  const id = !lock ? 'lock-none' : unlocked ? 'lock-open' : lock.resetAt ? 'lock-resetting' : 'lock-locked';
+  const view = clone(id);
+  if (lock?.resetAt) fill(view, 'reset-at', formatResetAt(lock.resetAt));
+  lockView.replaceChildren(view);
   applyLock();
 }
 
@@ -249,6 +257,8 @@ lockView.addEventListener('submit', async (event) => {
   } else if (await matchesLock(state.lock, code)) {
     lockError.textContent = '';
     unlocked = true;
+    // Remembering the code ends any "Forgot code" wait.
+    if (state.lock.resetAt) await chrome.storage.local.set({ lock: cancelLockReset(state.lock) });
     renderLock();
   } else {
     lockError.textContent = MESSAGE.wrongCode;
@@ -257,9 +267,14 @@ lockView.addEventListener('submit', async (event) => {
 });
 
 lockView.addEventListener('click', (event) => {
-  if (event.target.closest('[data-action="remove-lock"]') && unlocked) {
+  const action = event.target.closest('button[data-action]')?.dataset.action;
+  if (action === 'remove-lock' && unlocked) {
     unlocked = false;
     chrome.storage.local.set({ lock: null });
+  } else if (action === 'forgot-code') {
+    chrome.storage.local.set({ lock: startLockReset(state.lock, Date.now()) });
+  } else if (action === 'keep-lock') {
+    chrome.storage.local.set({ lock: cancelLockReset(state.lock) });
   }
 });
 

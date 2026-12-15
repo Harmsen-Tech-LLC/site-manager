@@ -12,9 +12,13 @@ import {
   formatClock,
   formatMinutes,
   formatResetTime,
+  LOCK_RESET_WAIT_MS,
+  cancelLockReset,
+  lockHolds,
   loosens,
   makeLock,
   matchesLock,
+  startLockReset,
   lastReset,
   nextReset,
   normalizeDomain,
@@ -183,5 +187,19 @@ test('a lock keeps only a salted hash, and matches only its own code', async () 
   assert.equal(await matchesLock(lock, '4321'), true);
   assert.equal(await matchesLock(lock, '1234'), false);
   assert.notEqual((await makeLock('4321')).hash, lock.hash);
+});
+
+test('"Forgot code" clears the lock only once its 24-hour wait runs out', () => {
+  const lock = { salt: 's', hash: 'h' };
+  const now = Date.UTC(2026, 0, 1);
+  assert.equal(lockHolds(null, now), false);
+  assert.equal(lockHolds(lock, now), true);
+
+  const resetting = startLockReset(lock, now);
+  assert.equal(resetting.resetAt, now + LOCK_RESET_WAIT_MS);
+  assert.equal(LOCK_RESET_WAIT_MS, 24 * HOUR_MS);
+  assert.equal(lockHolds(resetting, now + LOCK_RESET_WAIT_MS - 1), true);
+  assert.equal(lockHolds(resetting, now + LOCK_RESET_WAIT_MS), false);
+  assert.deepEqual(cancelLockReset(resetting), lock);
 });
 
