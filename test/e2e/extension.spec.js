@@ -168,6 +168,9 @@ test('a lock code guards removing sites, raising limits, and moving the reset ti
   await page.getByRole('radio', { name: 'Limit' }).check();
   await page.getByRole('button', { name: 'Add' }).click();
   await expect(page.locator('#add-error')).toHaveText('Unlock first: that would loosen the rule on wall.test.');
+  await page.getByLabel('Add a site').fill('m.wall.test');
+  await page.getByRole('button', { name: 'Add' }).click();
+  await expect(page.locator('#add-error')).toHaveText('Unlock first: that would loosen the rule on wall.test.');
 
   await lock.getByLabel('Lock code').fill('1357');
   await lock.getByRole('button', { name: 'Unlock' }).click();
