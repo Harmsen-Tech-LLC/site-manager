@@ -1,12 +1,19 @@
-import { MODE, formatMinutes, formatResetTime, isBlocked, usageFor } from './lib.js';
+import { MODE, formatMinutes, formatResetTime, isBlocked, normalizeDomain, usageFor } from './lib.js';
 import { loadState, rulesChanged } from './state.js';
 
-const domain = new URLSearchParams(location.search).get('site') ?? '';
+// Any website can open this page with any ?site=, so only a plain domain is
+// shown or linked: "evil.test/login" must not become a link from this page.
+const requested = new URLSearchParams(location.search).get('site');
+const domain = normalizeDomain(requested) === requested ? requested : null;
 const page = document.getElementById('page');
 
 // Says why the site is blocked, and notices when it stops being blocked:
 // the site was removed, its limit raised, or the daily reset came.
 async function render() {
+  if (!domain) {
+    page.replaceChildren(document.getElementById('state-unknown').content.cloneNode(true));
+    return;
+  }
   const { sites, resetMinutes, usage } = await loadState();
   const site = sites.find((s) => s.domain === domain);
   const blocked = site && isBlocked(site, usageFor(usage, Date.now(), resetMinutes));
