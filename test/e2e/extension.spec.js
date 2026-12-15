@@ -74,6 +74,12 @@ test('the blocked page says when a removed site is open again', async ({ page, s
   await expect(page.getByRole('link', { name: 'Go to gone.test' })).toHaveAttribute('href', 'https://gone.test/');
 });
 
+test('the blocked page links only to a plain domain', async ({ page, extensionId }) => {
+  await page.goto(`chrome-extension://${extensionId}/blocked.html?site=${encodeURIComponent('evil.test/login')}`);
+  await expect(page.getByRole('heading')).toHaveText('No site to show.');
+  await expect(page.getByRole('link')).toHaveCount(0);
+});
+
 test('the popup adds a site with a limit and lists it', async ({ page, extensionId, serviceWorker }) => {
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
   await expect(page.getByText('Open a website to block it')).toBeVisible();
