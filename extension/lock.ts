@@ -1,8 +1,8 @@
 // The lock code: what it guards, how the code is stored, and the "Forgot
 // code" wait. Pure logic, like lib.ts, so the unit tests run it in Node.
 
-import { HOUR_MS, MODE, governingSite } from './lib.ts';
 import type { Site } from './lib.ts';
+import { governingSite, HOUR_MS, MODE } from './lib.ts';
 
 /**
  * True when changing a site's rule from `before` to `after` makes it easier to

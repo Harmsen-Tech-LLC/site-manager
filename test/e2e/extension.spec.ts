@@ -1,8 +1,8 @@
-import { DEFAULT_RESET_MINUTES, MINUTE_MS, MODE, nextReset } from '../../extension/lib.ts';
+import type { Locator } from '@playwright/test';
 import type { Site, Tracking, Usage } from '../../extension/lib.ts';
+import { DEFAULT_RESET_MINUTES, MINUTE_MS, MODE, nextReset } from '../../extension/lib.ts';
 import type { Lock } from '../../extension/lock.ts';
 import { expect, test } from './fixtures.ts';
-import type { Locator } from '@playwright/test';
 
 // Usage as the service worker stores it, for time already spent since the last reset.
 const used = (ms: Usage['ms']): Usage => ({ resetAt: nextReset(Date.now(), DEFAULT_RESET_MINUTES), ms });
@@ -32,10 +32,7 @@ test('sends a tab already open on a site to the blocked page', async ({ page, se
 });
 
 test('blocks a limited site once today’s time is used up', async ({ page, setSites, site, blockedPage }) => {
-  await setSites(
-    [{ domain: 'timed.test', mode: MODE.LIMIT, minutes: 1 }],
-    used({ 'timed.test': MINUTE_MS }),
-  );
+  await setSites([{ domain: 'timed.test', mode: MODE.LIMIT, minutes: 1 }], used({ 'timed.test': MINUTE_MS }));
 
   await page.goto(site('timed.test')).catch(() => {});
   await expect(page).toHaveURL(blockedPage('timed.test'));
@@ -49,14 +46,15 @@ test('counts time on the tab in front and blocks the site when it runs out', asy
   blockedPage,
   serviceWorker,
 }) => {
-  await setSites(
-    [{ domain: 'clock.test', mode: MODE.LIMIT, minutes: 1 }],
-    used({ 'clock.test': MINUTE_MS - 3000 }),
-  );
+  await setSites([{ domain: 'clock.test', mode: MODE.LIMIT, minutes: 1 }], used({ 'clock.test': MINUTE_MS - 3000 }));
 
   await page.goto(site('clock.test'));
   await expect
-    .poll(() => serviceWorker.evaluate(() => chrome.storage.session.get<{ tracking?: Tracking }>('tracking').then((s) => s.tracking?.domain)))
+    .poll(() =>
+      serviceWorker.evaluate(() =>
+        chrome.storage.session.get<{ tracking?: Tracking }>('tracking').then((s) => s.tracking?.domain),
+      ),
+    )
     .toBe('clock.test');
   await expect(page).toHaveURL(blockedPage('clock.test'), { timeout: 15_000 });
 });
@@ -176,7 +174,9 @@ test('a lock code guards removing sites, raising limits, and moving the reset ti
   await expect
     .poll(() =>
       page.evaluate(() =>
-        chrome.storage.local.get<{ sites: Site[] }>('sites').then(({ sites }) => sites.find((s) => s.domain === 'meter.test')),
+        chrome.storage.local
+          .get<{ sites: Site[] }>('sites')
+          .then(({ sites }) => sites.find((s) => s.domain === 'meter.test')),
       ),
     )
     .toMatchObject({ minutes: 10 });
@@ -316,7 +316,12 @@ test('websites can fetch only the blocked page from the extension', async ({ pag
   const loads = await page.evaluate(async (base) => {
     const files = ['blocked.html', 'background.js', 'popup.js', 'timer.js', 'tokens.css', 'timer.css'];
     const results = await Promise.all(
-      files.map((file) => fetch(`${base}/${file}`).then(() => true, () => false)),
+      files.map((file) =>
+        fetch(`${base}/${file}`).then(
+          () => true,
+          () => false,
+        ),
+      ),
     );
     return Object.fromEntries(files.map((file, i) => [file, results[i]]));
   }, `chrome-extension://${extensionId}`);

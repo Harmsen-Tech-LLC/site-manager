@@ -1,10 +1,10 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOUR_MS, MODE, governingSite } from '../../extension/lib.ts';
+import { test } from 'node:test';
 import type { Site } from '../../extension/lib.ts';
+import { governingSite, HOUR_MS, MODE } from '../../extension/lib.ts';
 import {
-  LOCK_RESET_WAIT_MS,
   cancelLockReset,
+  LOCK_RESET_WAIT_MS,
   lockHolds,
   loosens,
   makeLock,

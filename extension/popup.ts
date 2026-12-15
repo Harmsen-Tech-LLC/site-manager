@@ -1,34 +1,34 @@
 import { byId, cloneTemplate, fill, find } from './dom.ts';
+import type { Mode, Site } from './lib.ts';
 import {
   BLOCKED_PAGE,
-  DEFAULT_LIMIT_MINUTES,
-  MAX_LIMIT_MINUTES,
-  MODE,
-  SECOND_MS,
   blockedPageSite,
+  DEFAULT_LIMIT_MINUTES,
   findSite,
   formatClock,
   governingSite,
   hostOf,
+  MAX_LIMIT_MINUTES,
+  MODE,
   normalizeDomain,
   parseMinutes,
   parseTimeInput,
+  SECOND_MS,
   timeInputValue,
   timeLeft,
 } from './lib.ts';
-import type { Mode, Site } from './lib.ts';
 import {
-  MIN_LOCK_CODE_LENGTH,
   cancelLockReset,
   lockHolds,
   loosens,
+  MIN_LOCK_CODE_LENGTH,
   makeLock,
   matchesLock,
   puttingLoosens,
   startLockReset,
 } from './lock.ts';
-import { applyChanges, loadState } from './state.ts';
 import type { State } from './state.ts';
+import { applyChanges, loadState } from './state.ts';
 
 const BLOCKED_PAGE_URL = chrome.runtime.getURL(BLOCKED_PAGE);
 const MESSAGE = Object.freeze({
@@ -315,10 +315,7 @@ function onStorageChanged(changes: Record<string, chrome.storage.StorageChange>,
 }
 
 async function start(): Promise<void> {
-  const [stored, [tab]] = await Promise.all([
-    loadState(),
-    chrome.tabs.query({ active: true, currentWindow: true }),
-  ]);
+  const [stored, [tab]] = await Promise.all([loadState(), chrome.tabs.query({ active: true, currentWindow: true })]);
   state = stored;
   tabUrl = tab?.url ?? null;
   chrome.storage.onChanged.addListener(onStorageChanged);

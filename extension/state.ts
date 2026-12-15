@@ -5,8 +5,8 @@
 //   the on-page timer   timerPosition
 //   the service worker  usage and tracking, and clears a lock whose "Forgot code" wait ended
 
-import { DEFAULT_OPEN_GROUPS, DEFAULT_RESET_MINUTES, DEFAULT_TIMER_POSITION } from './lib.ts';
 import type { Mode, Site, TimerPosition, Tracking, Usage } from './lib.ts';
+import { DEFAULT_OPEN_GROUPS, DEFAULT_RESET_MINUTES, DEFAULT_TIMER_POSITION } from './lib.ts';
 import type { Lock } from './lock.ts';
 
 export interface LocalState {

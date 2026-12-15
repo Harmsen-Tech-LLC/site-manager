@@ -1,5 +1,5 @@
-import { MODE, blockedPageSite, formatMinutes, formatResetTime, isBlocked, usageFor } from './lib.ts';
-import { cloneTemplate, byId, fill, find } from './dom.ts';
+import { byId, cloneTemplate, fill, find } from './dom.ts';
+import { blockedPageSite, formatMinutes, formatResetTime, isBlocked, MODE, usageFor } from './lib.ts';
 import { loadState, rulesChanged } from './state.ts';
 
 const domain = blockedPageSite(location.href);

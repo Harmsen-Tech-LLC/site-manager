@@ -7,11 +7,14 @@
     "build": "node scripts/build.ts",
     "icons": "node scripts/render-icons.ts",
     "typecheck": "tsc",
-    "test": "npm run typecheck && node --test 'test/unit/*.test.ts'",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "npm run typecheck && npm run lint && node --test 'test/unit/*.test.ts'",
     "pretest:e2e": "npm run build",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@playwright/test": "^1.66.0",
     "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",

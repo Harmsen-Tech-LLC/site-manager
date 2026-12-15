@@ -56,9 +56,11 @@ const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//;
 
 /** "https://www.YouTube.com/watch?v=1" → "youtube.com"; null if it isn't a site. */
 export function normalizeDomain(input: unknown): string | null {
-  const text = String(input ?? '').trim().toLowerCase();
+  const text = String(input ?? '')
+    .trim()
+    .toLowerCase();
   if (!text) return null;
-  let host;
+  let host: string;
   try {
     host = new URL(HAS_SCHEME.test(text) ? text : `https://${text}`).hostname;
   } catch {
