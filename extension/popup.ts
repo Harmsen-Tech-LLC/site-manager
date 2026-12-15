@@ -28,7 +28,7 @@ import {
   startLockReset,
 } from './lock.ts';
 import type { State } from './state.ts';
-import { applyChanges, loadState } from './state.ts';
+import { applyChanges, changed, loadState, save } from './state.ts';
 
 const BLOCKED_PAGE_URL = chrome.runtime.getURL(BLOCKED_PAGE);
 const MESSAGE = Object.freeze({
@@ -38,6 +38,7 @@ const MESSAGE = Object.freeze({
   wrongCode: 'That isn’t the code.',
   locked: 'Unlock first: the lock stops you raising limits.',
   lockedAdd: (domain: string) => `Unlock first: that would loosen the rule on ${domain}.`,
+  saveFailed: 'Couldn’t save your sites. Chrome sync holds about 150 sites; remove some and try again.',
 });
 
 let state: State;
@@ -67,8 +68,14 @@ const addMode = () => modeOf(find(addForm, '[name="mode"]:checked', HTMLInputEle
 
 // Only the popup writes the site list; the service worker reacts to the change.
 async function saveSites(change: (sites: Site[]) => Site[]): Promise<void> {
-  const { sites = [] } = await chrome.storage.local.get<{ sites?: Site[] }>('sites');
-  await chrome.storage.local.set({ sites: change(sites) });
+  const { sites } = await loadState();
+  try {
+    await save({ sites: change(sites) });
+  } catch (error) {
+    // Chrome sync caps each stored value at 8 KB, which a very long list can pass.
+    console.error('Rei(g)n could not save sites', error);
+    addError.textContent = MESSAGE.saveFailed;
+  }
 }
 
 function putSite(site: Site): Promise<void> {
@@ -153,7 +160,7 @@ for (const group of groups) {
     // Setting `open` while rendering fires this too; only a real change is saved.
     if (group.open === state.openGroups[mode]) return;
     state.openGroups = { ...state.openGroups, [mode]: group.open };
-    chrome.storage.local.set({ openGroups: state.openGroups });
+    save({ openGroups: state.openGroups });
   });
 }
 
@@ -240,7 +247,7 @@ function renderResetTime(): void {
 resetTime.addEventListener('change', () => {
   const minutes = parseTimeInput(resetTime.value);
   if (minutes === null) renderResetTime();
-  else chrome.storage.local.set({ resetMinutes: minutes });
+  else save({ resetMinutes: minutes });
 });
 
 // Locked, the popup turns off what only loosens rules: Remove and the reset
@@ -275,12 +282,12 @@ lockView.addEventListener('submit', async (event) => {
       return;
     }
     lockError.textContent = '';
-    await chrome.storage.local.set({ lock: await makeLock(code) });
+    await save({ lock: await makeLock(code) });
   } else if (lock && (await matchesLock(lock, code))) {
     lockError.textContent = '';
     unlocked = true;
     // Remembering the code ends any "Forgot code" wait.
-    if (lock.resetAt) await chrome.storage.local.set({ lock: cancelLockReset(lock) });
+    if (lock.resetAt) await save({ lock: cancelLockReset(lock) });
     renderLock();
   } else {
     lockError.textContent = MESSAGE.wrongCode;
@@ -294,20 +301,20 @@ lockView.addEventListener('click', (event) => {
   const lock = state.lock;
   if (action === 'remove-lock' && unlocked) {
     unlocked = false;
-    chrome.storage.local.set({ lock: null });
+    save({ lock: null });
   } else if (action === 'forgot-code' && lock) {
-    chrome.storage.local.set({ lock: startLockReset(lock, Date.now()) });
+    save({ lock: startLockReset(lock, Date.now()) });
   } else if (action === 'keep-lock' && lock) {
-    chrome.storage.local.set({ lock: cancelLockReset(lock) });
+    save({ lock: cancelLockReset(lock) });
   }
 });
 
 function onStorageChanged(changes: Record<string, chrome.storage.StorageChange>, area: chrome.storage.AreaName): void {
   applyChanges(state, changes, area);
-  if (area === 'local' && changes.resetMinutes) renderResetTime();
-  if (area === 'local' && changes.lock) renderLock();
+  if (changed(changes, area, 'resetMinutes')) renderResetTime();
+  if (changed(changes, area, 'lock')) renderLock();
   // Re-render the list only when it changes, so typing in it isn't interrupted.
-  if (area === 'local' && changes.sites) {
+  if (changed(changes, area, 'sites')) {
     renderCurrent();
     renderList();
   }

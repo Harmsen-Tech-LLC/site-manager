@@ -1,6 +1,6 @@
 import { byId, cloneTemplate, fill, find } from './dom.ts';
 import { blockedPageSite, formatMinutes, formatResetTime, isBlocked, MODE, usageFor } from './lib.ts';
-import { loadState, rulesChanged } from './state.ts';
+import { changed, loadState, rulesChanged } from './state.ts';
 
 const domain = blockedPageSite(location.href);
 const page = byId('page', HTMLElement);
@@ -34,7 +34,7 @@ async function render(): Promise<void> {
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (rulesChanged(changes, area) || (area === 'local' && changes.usage)) render();
+  if (rulesChanged(changes, area) || changed(changes, area, 'usage')) render();
 });
 
 render();

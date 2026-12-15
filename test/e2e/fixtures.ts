@@ -87,7 +87,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   // waits until the service worker has turned it into blocking rules.
   setSites: async ({ serviceWorker }, use) => {
     await use(async (sites, usage) => {
-      await serviceWorker.evaluate((data) => chrome.storage.local.set(data), usage ? { sites, usage } : { sites });
+      await serviceWorker.evaluate(
+        async ({ sites, usage }) => {
+          // Usage first: the new sites wake the service worker, which must find it.
+          if (usage) await chrome.storage.local.set({ usage });
+          await chrome.storage.sync.set({ sites });
+        },
+        { sites, usage },
+      );
       await expect
         .poll(() => serviceWorker.evaluate(() => chrome.declarativeNetRequest.getDynamicRules().then((r) => r.length)))
         .toBe(sites.length);
