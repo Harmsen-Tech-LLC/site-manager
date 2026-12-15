@@ -334,3 +334,55 @@ test('websites can fetch only the blocked page from the extension', async ({ pag
     'timer.css': false,
   });
 });
+
+test('the backup page saves the rules to a file and restores them, asking for the lock code', async ({
+  page,
+  setSites,
+  extensionId,
+}) => {
+  await setSites([
+    { domain: 'keep.test', mode: MODE.BLOCK },
+    { domain: 'meter.test', mode: MODE.LIMIT, minutes: 20 },
+  ]);
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Save a backup file' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^reign-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const backupPath = await download.path();
+
+  // Lose the sites and set a lock, then restore from the file.
+  const { makeLock } = await import('../../extension/lock.ts');
+  const lock = await makeLock('2468');
+  await page.evaluate((lock) => chrome.storage.sync.set({ sites: [], lock }), lock);
+  await page.reload();
+  await page.getByLabel('Choose a backup file').setInputFiles(backupPath);
+  await expect(page.getByText('This backup has 2 sites (1 blocked, 1 limited)')).toBeVisible();
+
+  await page.getByLabel('Your lock code').fill('1357');
+  await page.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByRole('alert')).toHaveText(/That isn’t your lock code/);
+  await page.getByLabel('Your lock code').fill('2468');
+  await page.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Restored 2 sites.');
+
+  const restored = await page.evaluate(() => chrome.storage.sync.get(['sites', 'lock']));
+  expect(restored.sites).toEqual([
+    { domain: 'keep.test', mode: MODE.BLOCK },
+    { domain: 'meter.test', mode: MODE.LIMIT, minutes: 20 },
+  ]);
+  // The backup was saved before the lock existed, so restoring it brings back "no lock".
+  expect(restored.lock).toBeNull();
+});
+
+test("the backup page explains a file it can't restore", async ({ page, extensionId }) => {
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await page.getByLabel('Choose a backup file').setInputFiles({
+    name: 'notes.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"hello": "world"}'),
+  });
+  await expect(page.getByRole('alert')).toHaveText('This isn’t a Rei(g)n backup file.');
+  await expect(page.getByRole('button', { name: 'Restore' })).toBeHidden();
+});

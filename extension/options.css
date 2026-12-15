@@ -1,0 +1,89 @@
+/* The backup page: a single column, like the blocked page, in a full tab, so
+   its text is larger than the popup's. */
+body {
+  padding: 48px 24px;
+  font-size: 16px;
+}
+
+main {
+  max-width: 34rem;
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+}
+
+h1 {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.lede {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.card p {
+  color: var(--muted);
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--surface);
+  cursor: pointer;
+}
+
+.file,
+.code {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.code input {
+  font: inherit;
+  width: 12em;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+}
+
+.restore {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.restore p {
+  color: var(--ink);
+}
+
+.status:empty {
+  display: none;
+}
+
+.status.is-error {
+  color: var(--spent);
+}

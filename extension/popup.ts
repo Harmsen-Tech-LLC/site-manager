@@ -61,6 +61,9 @@ const resetTime = byId('reset-time', HTMLInputElement);
 const lockView = byId('lock-view', HTMLDivElement);
 const lockError = byId('lock-error', HTMLParagraphElement);
 
+// Backups live on their own page: the popup closes when a file picker opens on macOS.
+byId('open-backups', HTMLButtonElement).addEventListener('click', () => chrome.runtime.openOptionsPage());
+
 const siteFor = (domain: string) => state.sites.find((site) => site.domain === domain);
 // The mode an element names in its data attribute; anything else is a block.
 const modeOf = (value: string | undefined): Mode => (value === MODE.LIMIT ? MODE.LIMIT : MODE.BLOCK);
