@@ -1,15 +1,20 @@
 // Content script: shows the time left on a limited site in a corner of the
 // page. Drag it anywhere; it anchors to the nearest corner, and every tab puts
-// it in the same place. Content scripts can't be modules, so the shared code
-// comes in through import().
+// it in the same place.
+//
+// Content scripts can't be modules, so `npm run build` bundles this file, the
+// code it imports, and its CSS into timer.bundle.js. Websites can load any
+// file the extension exposes to them, so nothing here is exposed: a site can't
+// tell the extension is installed by fetching one.
+import { MODE, SECOND_MS, anchorFor, findSite, formatClock, timeLeft } from './lib.js';
+import { applyChanges, loadState } from './state.js';
+import tokensCss from './tokens.css';
+import timerCss from './timer.css';
+
 (async () => {
-  const url = (path) => chrome.runtime.getURL(path);
-  const { MODE, SECOND_MS, anchorFor, findSite, formatClock, timeLeft } = await import(url('lib.js'));
-  const { applyChanges, loadState } = await import(url('state.js'));
 
   const state = await loadState();
   let widget = null;
-  let mounting = null;
 
   const limitedSite = () => {
     const site = findSite(state.sites, location.href);
@@ -21,14 +26,12 @@
   });
   const clamp = (value, max) => Math.min(Math.max(value, 0), Math.max(max, 0));
 
-  async function mount() {
-    const sheets = await Promise.all(
-      ['tokens.css', 'timer.css'].map(async (file) => {
-        const sheet = new CSSStyleSheet();
-        sheet.replaceSync(await (await fetch(url(file))).text());
-        return sheet;
-      }),
-    );
+  function mount() {
+    const sheets = [tokensCss, timerCss].map((css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      return sheet;
+    });
     const host = document.createElement('site-blocker-timer');
     const root = host.attachShadow({ mode: 'open' });
     root.adoptedStyleSheets = sheets;
@@ -55,21 +58,16 @@
     clearInterval(widget.ticker);
     widget.host.remove();
     widget = null;
-    mounting = null;
   }
 
-  // Shows the timer on a limited site and removes it elsewhere. The site is
-  // checked again after mounting, in case it was removed in the meantime.
-  async function sync() {
-    if (limitedSite()) {
-      mounting ??= mount();
-      widget = await mounting;
-    }
+  // Shows the timer on a limited site and removes it elsewhere.
+  function sync() {
     const site = limitedSite();
     if (!site) {
       unmount();
       return;
     }
+    widget ??= mount();
     widget.timer.title = `Time left on ${site.domain} today. Drag to move.`;
     widget.timer.setAttribute('aria-label', `Time left on ${site.domain} today`);
     place();
