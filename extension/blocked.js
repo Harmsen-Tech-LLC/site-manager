@@ -1,10 +1,7 @@
-import { MODE, formatMinutes, formatResetTime, isBlocked, normalizeDomain, usageFor } from './lib.js';
+import { MODE, blockedPageSite, formatMinutes, formatResetTime, isBlocked, usageFor } from './lib.js';
 import { loadState, rulesChanged } from './state.js';
 
-// Any website can open this page with any ?site=, so only a plain domain is
-// shown or linked: "evil.test/login" must not become a link from this page.
-const requested = new URLSearchParams(location.search).get('site');
-const domain = normalizeDomain(requested) === requested ? requested : null;
+const domain = blockedPageSite(location.href);
 const page = document.getElementById('page');
 
 // Says why the site is blocked, and notices when it stops being blocked:

@@ -155,6 +155,16 @@ export function blockedPagePath(domain) {
 }
 
 /**
+ * The site a blocked page's URL names, or null unless it's a plain domain.
+ * Any website can open the blocked page with any ?site=, so the value is never
+ * trusted as is: "evil.test/login" must not be shown, linked, or saved.
+ */
+export function blockedPageSite(url) {
+  const requested = new URL(url).searchParams.get('site');
+  return normalizeDomain(requested) === requested ? requested : null;
+}
+
+/**
  * declarativeNetRequest rules: blocked sites redirect to the blocked page, and
  * every other listed site gets an allow rule so it outranks a blocked parent.
  * Priority grows with the number of labels: the most specific domain wins.

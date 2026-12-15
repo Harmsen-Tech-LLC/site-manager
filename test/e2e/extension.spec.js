@@ -80,6 +80,16 @@ test('the blocked page links only to a plain domain', async ({ page, extensionId
   await expect(page.getByRole('link')).toHaveCount(0);
 });
 
+test('the popup offers no actions for a blocked page with a crafted site', async ({ page, extensionId }) => {
+  const crafted = `chrome-extension://${extensionId}/blocked.html?site=${encodeURIComponent('evil.test/x')}`;
+  await page.addInitScript((url) => {
+    chrome.tabs.query = async () => [{ url }];
+  }, crafted);
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(page.getByText('Open a website to block it')).toBeVisible();
+  await expect(page.locator('#current').getByRole('button')).toHaveCount(0);
+});
+
 test('the popup adds a site with a limit and lists it', async ({ page, extensionId, serviceWorker }) => {
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
   await expect(page.getByText('Open a website to block it')).toBeVisible();

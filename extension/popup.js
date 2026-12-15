@@ -4,6 +4,7 @@ import {
   MAX_LIMIT_MINUTES,
   MODE,
   SECOND_MS,
+  blockedPageSite,
   findSite,
   formatClock,
   MIN_LOCK_CODE_LENGTH,
@@ -71,7 +72,7 @@ function currentTarget() {
   const url = tabUrl;
   if (!url) return null;
   if (url.startsWith(BLOCKED_PAGE_URL)) {
-    const domain = new URL(url).searchParams.get('site');
+    const domain = blockedPageSite(url);
     return domain ? { domain, site: siteFor(domain) ?? null } : null;
   }
   const site = findSite(state.sites, url);
