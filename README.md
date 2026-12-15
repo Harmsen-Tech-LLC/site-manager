@@ -34,6 +34,14 @@ stored only as a salted hash. It's a speed bump, not a guarantee: you can still 
 in `chrome://extensions`. If you forget the code, click **Forgot code?**: the lock clears itself 24
 hours later, and entering the code or clicking **Keep the lock** before then cancels it.
 
+Your sites, limits, reset time, and lock are saved in Chrome sync, so they follow you to other computers
+signed in to the same Google account. (An unpacked copy only shares them with copies loaded from the
+same folder path, since that path sets its ID.) With sync off, Chrome keeps them on this computer. Time
+used, the timer's position, and which groups are open stay on each computer.
+
+To update the extension, rebuild and click reload on its card. Don't remove it: removing an extension
+erases its saved sites, and most likely its synced copy too.
+
 - A site covers its subdomains: `youtube.com` also covers `www.youtube.com` and `m.youtube.com`.
 - The most specific site wins, so a 10-minute limit on `mail.google.com` still works under a block on
   `google.com`.
@@ -67,16 +75,16 @@ npm run test:e2e                 # builds, then loads the extension in Chromium 
 
 The browser tests map every `*.test` host to a local server, so they need no network.
 
-| File                      | What it does                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------ |
-| `extension/background.ts` | Keeps Chrome's blocking rules in step with the site list, and counts time.                       |
-| `extension/lib.ts`        | Pure logic and types shared by every page: matching sites, usage, resets, rules, and formatting. |
-| `extension/lock.ts`       | The lock code: what counts as loosening a rule, the salted hash, and the "Forgot code" wait.     |
-| `extension/state.ts`      | Reads the stored sites, reset time, usage, tracking, and lock, with defaults.                    |
-| `extension/dom.ts`        | Typed element lookups and template filling for the popup and blocked page.                       |
-| `extension/popup.*`       | The toolbar popup.                                                                               |
-| `extension/blocked.*`     | The page shown in place of a blocked site.                                                       |
-| `extension/icons/`        | The logo (`logo.svg`: three gold links, the middle one breaking) and the PNGs rendered from it.  |
-| `extension/timer.*`       | The countdown shown on pages of sites with a limit.                                              |
-| `scripts/build.ts`        | Bundles each script with esbuild and copies the pages, styles, and manifest into `dist/`.        |
-| `scripts/render-icons.ts` | Renders the PNG icons from the logo SVGs with Playwright's Chromium.                             |
+| File                      | What it does                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `extension/background.ts` | Keeps Chrome's blocking rules in step with the site list, and counts time.                              |
+| `extension/lib.ts`        | Pure logic and types shared by every page: matching sites, usage, resets, rules, and formatting.        |
+| `extension/lock.ts`       | The lock code: what counts as loosening a rule, the salted hash, and the "Forgot code" wait.            |
+| `extension/state.ts`      | Reads and saves everything the extension keeps, and decides what syncs and what stays on each computer. |
+| `extension/dom.ts`        | Typed element lookups and template filling for the popup and blocked page.                              |
+| `extension/popup.*`       | The toolbar popup.                                                                                      |
+| `extension/blocked.*`     | The page shown in place of a blocked site.                                                              |
+| `extension/icons/`        | The logo (`logo.svg`: three gold links, the middle one breaking) and the PNGs rendered from it.         |
+| `extension/timer.*`       | The countdown shown on pages of sites with a limit.                                                     |
+| `scripts/build.ts`        | Bundles each script with esbuild and copies the pages, styles, and manifest into `dist/`.               |
+| `scripts/render-icons.ts` | Renders the PNG icons from the logo SVGs with Playwright's Chromium.                                    |

@@ -110,7 +110,7 @@ test('the popup adds a site with a limit and lists it', async ({ page, extension
   await expect(page.getByRole('listitem')).toContainText('videos.test');
   await expect(page.getByLabel('Minutes a day on videos.test')).toHaveValue('20');
   await expect(page.getByRole('listitem')).toContainText('20:00 left');
-  const { sites } = await serviceWorker.evaluate(() => chrome.storage.local.get('sites'));
+  const { sites } = await serviceWorker.evaluate(() => chrome.storage.sync.get('sites'));
   expect(sites).toEqual([{ domain: 'videos.test', mode: MODE.LIMIT, minutes: 20 }]);
 });
 
@@ -174,7 +174,7 @@ test('a lock code guards removing sites, raising limits, and moving the reset ti
   await expect
     .poll(() =>
       page.evaluate(() =>
-        chrome.storage.local
+        chrome.storage.sync
           .get<{ sites: Site[] }>('sites')
           .then(({ sites }) => sites.find((s) => s.domain === 'meter.test')),
       ),
@@ -198,7 +198,7 @@ test('a lock code guards removing sites, raising limits, and moving the reset ti
   // Reopening the popup locks it again.
   await page.reload();
   await expect(page.getByRole('button', { name: 'Remove wall.test' })).toBeDisabled();
-  const stored = await page.evaluate(() => chrome.storage.local.get('lock').then((s) => s.lock));
+  const stored = await page.evaluate(() => chrome.storage.sync.get('lock').then((s) => s.lock));
   expect(JSON.stringify(stored)).not.toContain('2468');
 
   await lock.getByLabel('Lock code').fill('2468');
@@ -227,11 +227,11 @@ test('"Forgot code" clears the lock after its wait, unless the lock is kept', as
   await lock.getByRole('button', { name: 'Forgot code?' }).click();
   await expect(lock).toContainText('The lock clears');
   await page.evaluate(async () => {
-    const { lock } = await chrome.storage.local.get<{ lock: Lock }>('lock');
-    await chrome.storage.local.set({ lock: { ...lock, resetAt: Date.now() - 1 } });
+    const { lock } = await chrome.storage.sync.get<{ lock: Lock }>('lock');
+    await chrome.storage.sync.set({ lock: { ...lock, resetAt: Date.now() - 1 } });
   });
   await setSites([{ domain: 'nudge.test', mode: MODE.BLOCK }]);
-  await expect.poll(() => page.evaluate(() => chrome.storage.local.get('lock').then((s) => s.lock))).toBeNull();
+  await expect.poll(() => page.evaluate(() => chrome.storage.sync.get('lock').then((s) => s.lock))).toBeNull();
   await expect(lock.getByRole('button', { name: 'Set lock' })).toBeVisible();
 });
 
@@ -255,7 +255,7 @@ test('the popup sets when limits reset, and the blocked page says it', async ({
   await popup.getByLabel('Limits reset each day at').fill('04:30');
 
   await expect(page.getByText('It opens again at 4:30 AM.')).toBeVisible();
-  const { resetMinutes } = await serviceWorker.evaluate(() => chrome.storage.local.get('resetMinutes'));
+  const { resetMinutes } = await serviceWorker.evaluate(() => chrome.storage.sync.get('resetMinutes'));
   expect(resetMinutes).toBe(4 * 60 + 30);
 });
 

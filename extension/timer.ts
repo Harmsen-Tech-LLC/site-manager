@@ -6,7 +6,7 @@
 // one dist/timer.js (see scripts/build.ts), so the extension exposes nothing
 // to websites.
 import { anchorFor, findSite, formatClock, MODE, SECOND_MS, timeLeft } from './lib.ts';
-import { applyChanges, loadState } from './state.ts';
+import { applyChanges, changed, loadState, save } from './state.ts';
 import timerCss from './timer.css';
 import tokensCss from './tokens.css';
 
@@ -128,7 +128,7 @@ interface Widget {
       timer.classList.remove('is-dragging');
       state.timerPosition = anchorFor(host.getBoundingClientRect(), viewport());
       place();
-      chrome.storage.local.set({ timerPosition: state.timerPosition });
+      save({ timerPosition: state.timerPosition });
     };
     timer.addEventListener('pointerup', drop, { signal: drag.signal });
     timer.addEventListener('pointercancel', drop, { signal: drag.signal });
@@ -136,7 +136,7 @@ interface Widget {
 
   chrome.storage.onChanged.addListener((changes, area) => {
     applyChanges(state, changes, area);
-    if (area === 'local' && (changes.sites || changes.timerPosition)) sync();
+    if (changed(changes, area, 'sites', 'timerPosition')) sync();
     else render();
   });
   addEventListener('resize', place);

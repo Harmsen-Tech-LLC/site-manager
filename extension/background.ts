@@ -8,7 +8,7 @@ import type { LimitedSite, Site, Usage } from './lib.ts';
 import { blockedDomains, blockedPagePath, buildRules, findSite, MODE, remainingMs, withTrackedTime } from './lib.ts';
 import type { Lock } from './lock.ts';
 import { lockHolds } from './lock.ts';
-import { loadState, rulesChanged } from './state.ts';
+import { loadState, moveRulesToSync, rulesChanged, save } from './state.ts';
 
 const ALARM = Object.freeze({ TICK: 'tick', LIMIT: 'limit', RESET: 'reset' });
 const TICK_PERIOD_MINUTES = 1;
@@ -22,7 +22,9 @@ chrome.idle.setDetectionInterval(IDLE_AFTER_SECONDS);
 chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' });
 
 // Updates run one at a time: two at once would count the same time twice.
-let pending = Promise.resolve();
+// Rules an older version kept in local storage move to sync before the first
+// update reads them (see moveRulesToSync). Every update waits on this.
+let pending = moveRulesToSync().catch((error) => console.error('Rei(g)n could not move rules to sync', error));
 let appliedRules: string | null = null;
 
 function refresh() {
@@ -42,15 +44,14 @@ async function update() {
   await redirectBlockedTabs(sites, blocked);
 
   const site = await limitedSiteInFront(sites, blocked);
-  await chrome.storage.local.set({ usage: today });
-  await chrome.storage.session.set({ tracking: site ? { domain: site.domain, since: now } : null });
+  await save({ usage: today, tracking: site ? { domain: site.domain, since: now } : null });
   await scheduleAlarms(site, today, now);
 }
 
 // A lock whose "Forgot code" wait has run out is cleared here, so at most a
 // minute late: the tick runs an update every minute.
 async function clearEndedLock(lock: Lock | null, now: number): Promise<void> {
-  if (lock && !lockHolds(lock, now)) await chrome.storage.local.set({ lock: null });
+  if (lock && !lockHolds(lock, now)) await save({ lock: null });
 }
 
 async function applyRules(rules: chrome.declarativeNetRequest.Rule[]): Promise<void> {
