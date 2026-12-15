@@ -1,7 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <!-- Rei(g)n's Horizon mark: a sun rising over a steady line, its hand a clock's. -->
-  <rect width="128" height="128" rx="28" fill="#2d6a5a"/>
-  <path d="M30 84a34 34 0 0 1 68 0z" fill="#e9b872"/>
-  <path d="M64 84L80 64" stroke="#18232e" stroke-width="7" stroke-linecap="round"/>
-  <path d="M20 84h88" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+  <!-- Rei(g)n's mark: three gold links, the middle one breaking along its side.
+       The links weave: each passes over the next at one crossing (drawn again
+       inside a clip) and under it at the other. Rendered to PNG by npm run icons. -->
+  <rect width="128" height="128" rx="28" fill="#ffffff"/>
+  <defs>
+  <clipPath id="weave-0">
+  <rect x="-33.3" y="0" width="34.2" height="22.5"/>
+  </clipPath>
+  <clipPath id="weave-1">
+  <rect x="-0.9" y="0" width="34.2" height="22.5"/>
+  </clipPath>
+  </defs>
+  <g transform="translate(64 64) rotate(-45) translate(0 6.2)">
+  <g>
+  <rect x="-56.7" y="-13.5" width="48.6" height="27.0" rx="13.5" fill="none" stroke="#ffffff" stroke-width="13.0"/>
+  <rect x="-56.7" y="-13.5" width="48.6" height="27.0" rx="13.5" fill="none" stroke="#b8860b" stroke-width="9.0"/>
+  </g>
+  <g>
+  <rect x="-24.3" y="-13.5" width="48.6" height="27.0" rx="13.5" fill="none" stroke="#ffffff" stroke-width="13.0"/>
+  <rect x="-24.3" y="-13.5" width="48.6" height="27.0" rx="13.5" fill="none" stroke="#b8860b" stroke-width="9.0"/>
+  </g>
+  <g clip-path="url(#weave-0)">
+  <rect x="-56.7" y="-13.5" width="48.6" height="27.0" rx="13.5" fill="none" stroke="#ffffff" stroke-width="13.0"/>
+  <rect x="-56.7" y="-13.5" width="48.6" height="27.0" rx="13.5" fill="none" stroke="#b8860b" stroke-width="9.0"/>
+  </g>
+  <g>
+  <rect x="8.1" y="-13.5" width="48.6" height="27.0" rx="13.5" fill="none" stroke="#ffffff" stroke-width="13.0"/>
+  <rect x="8.1" y="-13.5" width="48.6" height="27.0" rx="13.5" fill="none" stroke="#b8860b" stroke-width="9.0"/>
+  </g>
+  <g clip-path="url(#weave-1)">
+  <rect x="-24.3" y="-13.5" width="48.6" height="27.0" rx="13.5" fill="none" stroke="#ffffff" stroke-width="13.0"/>
+  <rect x="-24.3" y="-13.5" width="48.6" height="27.0" rx="13.5" fill="none" stroke="#b8860b" stroke-width="9.0"/>
+  </g>
+  <rect x="-9.0" y="-22.5" width="18.0" height="18.0" fill="#ffffff"/>
+  <path d="M0 -22.0v-11.7M-11.0 -21.0l-7.0 -8.8M11.0 -21.0l7.0 -8.8" stroke="#b8860b" stroke-width="8" stroke-linecap="round"/>
+  </g>
 </svg>

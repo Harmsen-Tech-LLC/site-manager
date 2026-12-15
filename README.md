@@ -76,7 +76,7 @@ The browser tests map every `*.test` host to a local server, so they need no net
 | `extension/dom.ts`        | Typed element lookups and template filling for the popup and blocked page.                       |
 | `extension/popup.*`       | The toolbar popup.                                                                               |
 | `extension/blocked.*`     | The page shown in place of a blocked site.                                                       |
-| `extension/icons/`        | The logo (`logo.svg`, and `logo-small.svg` for 16 and 32 px) and the PNGs rendered from it.      |
+| `extension/icons/`        | The logo (`logo.svg`: three gold links, the middle one breaking) and the PNGs rendered from it.  |
 | `extension/timer.*`       | The countdown shown on pages of sites with a limit.                                              |
 | `scripts/build.ts`        | Bundles each script with esbuild and copies the pages, styles, and manifest into `dist/`.        |
 | `scripts/render-icons.ts` | Renders the PNG icons from the logo SVGs with Playwright's Chromium.                             |
