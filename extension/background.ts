@@ -2,7 +2,7 @@
 // and counts time on limited sites.
 //
 // State lives in storage, since Chrome stops this worker when it's idle; see
-// state.js for what's kept.
+// state.ts for what's kept.
 
 import {
   MODE,
@@ -13,8 +13,9 @@ import {
   lockHolds,
   remainingMs,
   withTrackedTime,
-} from './lib.js';
-import { loadState, rulesChanged } from './state.js';
+} from './lib.ts';
+import type { LimitedSite, Site, Usage } from './lib.ts';
+import { loadState, rulesChanged } from './state.ts';
 
 const ALARM = Object.freeze({ TICK: 'tick', LIMIT: 'limit', RESET: 'reset' });
 const TICK_PERIOD_MINUTES = 1;
@@ -29,7 +30,7 @@ chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONT
 
 // Updates run one at a time: two at once would count the same time twice.
 let pending = Promise.resolve();
-let appliedRules = null;
+let appliedRules: string | null = null;
 
 function refresh() {
   const run = pending.then(update);
@@ -54,7 +55,7 @@ async function update() {
   await scheduleAlarms(site, today, now);
 }
 
-async function applyRules(rules) {
+async function applyRules(rules: chrome.declarativeNetRequest.Rule[]): Promise<void> {
   const json = JSON.stringify(rules);
   if (json === appliedRules) return;
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
@@ -67,11 +68,12 @@ async function applyRules(rules) {
 
 // Rules only catch new page loads, so tabs already open on a site that just
 // got blocked are sent to the blocked page here.
-async function redirectBlockedTabs(sites, blocked) {
+async function redirectBlockedTabs(sites: readonly Site[], blocked: ReadonlySet<string>): Promise<void> {
   if (blocked.size === 0) return;
   const tabs = await chrome.tabs.query(WEB_TABS);
   await Promise.allSettled(
     tabs.map((tab) => {
+      if (!tab.url || tab.id === undefined) return null;
       const site = findSite(sites, tab.url);
       if (!site || !blocked.has(site.domain)) return null;
       return chrome.tabs.update(tab.id, { url: chrome.runtime.getURL(blockedPagePath(site.domain)) });
@@ -81,18 +83,19 @@ async function redirectBlockedTabs(sites, blocked) {
 
 // The limited site whose time is running now: the active tab of the focused
 // Chrome window, while the person is at the computer.
-async function limitedSiteInFront(sites, blocked) {
+async function limitedSiteInFront(sites: readonly Site[], blocked: ReadonlySet<string>): Promise<LimitedSite | null> {
   const win = await chrome.windows.getLastFocused().catch(() => null);
   if (!win?.focused) return null;
   const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
-  const site = tab?.url ? findSite(sites, tab.url) : null;
+  if (!tab?.url) return null;
+  const site = findSite(sites, tab.url);
   if (site?.mode !== MODE.LIMIT || blocked.has(site.domain)) return null;
   const idle = await chrome.idle.queryState(IDLE_AFTER_SECONDS);
   const present = idle === 'active' || (idle === 'idle' && tab.audible);
   return present ? site : null;
 }
 
-async function scheduleAlarms(site, usage, now) {
+async function scheduleAlarms(site: LimitedSite | null, usage: Usage, now: number): Promise<void> {
   await chrome.alarms.create(ALARM.RESET, { when: usage.resetAt });
   if (site) {
     await chrome.alarms.create(ALARM.LIMIT, { when: now + remainingMs(site, usage) });
@@ -103,7 +106,7 @@ async function scheduleAlarms(site, usage, now) {
 
 // The tick flushes tracked time every minute. Re-creating it would restart its
 // period, so it's only created when missing.
-async function ensureTick() {
+async function ensureTick(): Promise<void> {
   if (!(await chrome.alarms.get(ALARM.TICK))) {
     await chrome.alarms.create(ALARM.TICK, { periodInMinutes: TICK_PERIOD_MINUTES });
   }

@@ -2,19 +2,26 @@
 // page. Drag it anywhere; it anchors to the nearest corner, and every tab puts
 // it in the same place.
 //
-// Content scripts can't be modules, so `npm run build` bundles this file, the
-// code it imports, and its CSS into timer.bundle.js. Websites can load any
-// file the extension exposes to them, so nothing here is exposed: a site can't
-// tell the extension is installed by fetching one.
-import { MODE, SECOND_MS, anchorFor, findSite, formatClock, timeLeft } from './lib.js';
-import { applyChanges, loadState } from './state.js';
+// `npm run build` bundles this file with the code it imports and its CSS into
+// one dist/timer.js (see scripts/build.ts), so the extension exposes nothing
+// to websites.
+import { MODE, SECOND_MS, anchorFor, findSite, formatClock, timeLeft } from './lib.ts';
+import { applyChanges, loadState } from './state.ts';
 import tokensCss from './tokens.css';
 import timerCss from './timer.css';
+
+interface Widget {
+  host: HTMLElement;
+  timer: HTMLDivElement;
+  clock: HTMLParagraphElement;
+  meter: HTMLDivElement;
+  ticker: ReturnType<typeof setInterval>;
+}
 
 (async () => {
 
   const state = await loadState();
-  let widget = null;
+  let widget: Widget | null = null;
 
   const limitedSite = () => {
     const site = findSite(state.sites, location.href);
@@ -24,9 +31,9 @@ import timerCss from './timer.css';
     width: document.documentElement.clientWidth,
     height: document.documentElement.clientHeight,
   });
-  const clamp = (value, max) => Math.min(Math.max(value, 0), Math.max(max, 0));
+  const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), Math.max(max, 0));
 
-  function mount() {
+  function mount(): Widget {
     const sheets = [tokensCss, timerCss].map((css) => {
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(css);
@@ -53,7 +60,7 @@ import timerCss from './timer.css';
     return built;
   }
 
-  function unmount() {
+  function unmount(): void {
     if (!widget) return;
     clearInterval(widget.ticker);
     widget.host.remove();
@@ -61,7 +68,7 @@ import timerCss from './timer.css';
   }
 
   // Shows the timer on a limited site and removes it elsewhere.
-  function sync() {
+  function sync(): void {
     const site = limitedSite();
     if (!site) {
       unmount();
@@ -74,17 +81,17 @@ import timerCss from './timer.css';
     render();
   }
 
-  function render() {
+  function render(): void {
     const site = limitedSite();
     if (!site || !widget) return;
     const { ms, share, spent } = timeLeft(site, state, Date.now());
     widget.clock.textContent = formatClock(ms);
-    widget.meter.style.setProperty('--left', share);
+    widget.meter.style.setProperty('--left', String(share));
     widget.timer.classList.toggle('is-spent', spent);
   }
 
   // Puts the timer at its saved anchor, pulled back inside a smaller window.
-  function place() {
+  function place(): void {
     if (!widget) return;
     const { horizontal, vertical, x, y } = state.timerPosition;
     const { width, height } = widget.host.getBoundingClientRect();
@@ -94,7 +101,7 @@ import timerCss from './timer.css';
     widget.host.style[vertical] = `${clamp(y, view.height - height)}px`;
   }
 
-  function startDrag({ host, timer }, event) {
+  function startDrag({ host, timer }: Widget, event: PointerEvent): void {
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();

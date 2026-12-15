@@ -1,29 +1,32 @@
+import { byId, cloneTemplate, fill, find } from './dom.ts';
 import {
   BLOCKED_PAGE,
   DEFAULT_LIMIT_MINUTES,
   MAX_LIMIT_MINUTES,
+  MIN_LOCK_CODE_LENGTH,
   MODE,
   SECOND_MS,
   blockedPageSite,
+  cancelLockReset,
   findSite,
   formatClock,
-  MIN_LOCK_CODE_LENGTH,
-  hostOf,
   governingSite,
-  loosens,
-  cancelLockReset,
+  hostOf,
   lockHolds,
-  puttingLoosens,
+  loosens,
   makeLock,
   matchesLock,
-  startLockReset,
   normalizeDomain,
   parseMinutes,
   parseTimeInput,
+  puttingLoosens,
+  startLockReset,
   timeInputValue,
   timeLeft,
-} from './lib.js';
-import { applyChanges, loadState } from './state.js';
+} from './lib.ts';
+import type { Mode, Site } from './lib.ts';
+import { applyChanges, loadState } from './state.ts';
+import type { State } from './state.ts';
 
 const BLOCKED_PAGE_URL = chrome.runtime.getURL(BLOCKED_PAGE);
 const MESSAGE = Object.freeze({
@@ -32,45 +35,46 @@ const MESSAGE = Object.freeze({
   shortCode: `Use at least ${MIN_LOCK_CODE_LENGTH} characters.`,
   wrongCode: 'That isn’t the code.',
   locked: 'Unlock first: the lock stops you raising limits.',
-  lockedAdd: (domain) => `Unlock first: that would loosen the rule on ${domain}.`,
+  lockedAdd: (domain: string) => `Unlock first: that would loosen the rule on ${domain}.`,
 });
 
-let state = null;
-let tabUrl = null;
+let state: State;
+let tabUrl: string | null = null;
 // With a lock code set, the popup opens locked; entering the code unlocks it
 // until the popup closes.
 let unlocked = false;
 const isLocked = () => lockHolds(state.lock, Date.now()) && !unlocked;
-const formatResetAt = (time) =>
+const formatResetAt = (time: number) =>
   new Date(time).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
 
-const current = document.getElementById('current');
-const groups = document.querySelectorAll('[data-group]');
-const empty = document.getElementById('empty');
-const addForm = document.getElementById('add-form');
-const addError = document.getElementById('add-error');
-const resetTime = document.getElementById('reset-time');
-const lockView = document.getElementById('lock-view');
-const lockError = document.getElementById('lock-error');
+const current = byId('current', HTMLElement);
+const groups = document.querySelectorAll<HTMLDetailsElement>('[data-group]');
+const empty = byId('empty', HTMLParagraphElement);
+const addForm = byId('add-form', HTMLFormElement);
+const addDomain = find(addForm, '[name="domain"]', HTMLInputElement);
+const addMinutes = find(addForm, '[name="minutes"]', HTMLInputElement);
+const addError = byId('add-error', HTMLParagraphElement);
+const resetTime = byId('reset-time', HTMLInputElement);
+const lockView = byId('lock-view', HTMLDivElement);
+const lockError = byId('lock-error', HTMLParagraphElement);
 
-const clone = (id) => document.getElementById(id).content.cloneNode(true);
-const fill = (root, field, text) => {
-  for (const node of root.querySelectorAll(`[data-field="${field}"]`)) node.textContent = text;
-};
-const siteFor = (domain) => state.sites.find((site) => site.domain === domain);
+const siteFor = (domain: string) => state.sites.find((site) => site.domain === domain);
+// The mode an element names in its data attribute; anything else is a block.
+const modeOf = (value: string | undefined): Mode => (value === MODE.LIMIT ? MODE.LIMIT : MODE.BLOCK);
+const addMode = () => modeOf(find(addForm, '[name="mode"]:checked', HTMLInputElement).value);
 
 // Only the popup writes the site list; the service worker reacts to the change.
-async function saveSites(change) {
-  const { sites = [] } = await chrome.storage.local.get('sites');
+async function saveSites(change: (sites: Site[]) => Site[]): Promise<void> {
+  const { sites = [] } = await chrome.storage.local.get<{ sites?: Site[] }>('sites');
   await chrome.storage.local.set({ sites: change(sites) });
 }
 
-function putSite(site) {
+function putSite(site: Site): Promise<void> {
   return saveSites((sites) => [...sites.filter((s) => s.domain !== site.domain), site]);
 }
 
 // What the active tab is about: a site to act on, or the blocked page's site.
-function currentTarget() {
+function currentTarget(): { domain: string; site: Site | null } | null {
   const url = tabUrl;
   if (!url) return null;
   if (url.startsWith(BLOCKED_PAGE_URL)) {
@@ -82,42 +86,43 @@ function currentTarget() {
   return domain ? { domain, site } : null;
 }
 
-function renderCurrent() {
+function renderCurrent(): void {
   const target = currentTarget();
   current.replaceChildren();
   current.removeAttribute('data-clock');
   current.classList.remove('is-spent');
   if (!target) {
-    current.append(clone('current-none'));
+    current.append(cloneTemplate('current-none'));
     return;
   }
 
   const { domain, site } = target;
   if (site?.mode === MODE.LIMIT) {
-    const view = clone('current-limit');
+    const view = cloneTemplate('current-limit');
     fill(view, 'domain', domain);
     current.dataset.clock = domain;
     current.append(view);
     return;
   }
   if (site) {
-    const view = clone('current-blocked');
+    const view = cloneTemplate('current-blocked');
     fill(view, 'domain', domain);
     current.append(view);
     return;
   }
 
-  const view = clone('current-new');
+  const view = cloneTemplate('current-new');
   fill(view, 'domain', domain);
-  const limitForm = view.querySelector('[data-action="limit"]');
-  limitForm.minutes.value = DEFAULT_LIMIT_MINUTES;
-  const error = view.querySelector('[data-field="error"]');
-  view.querySelector('[data-action="block"]').addEventListener('click', () => {
+  const limitForm = find(view, '[data-action="limit"]', HTMLFormElement);
+  const minutesInput = find(limitForm, '[name="minutes"]', HTMLInputElement);
+  minutesInput.value = String(DEFAULT_LIMIT_MINUTES);
+  const error = find(view, '[data-field="error"]', HTMLParagraphElement);
+  find(view, '[data-action="block"]', HTMLButtonElement).addEventListener('click', () => {
     putSite({ domain, mode: MODE.BLOCK });
   });
   limitForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    const minutes = parseMinutes(limitForm.minutes.value);
+    const minutes = parseMinutes(minutesInput.value);
     error.textContent = minutes ? '' : MESSAGE.badMinutes;
     if (minutes) putSite({ domain, mode: MODE.LIMIT, minutes });
   });
@@ -126,23 +131,23 @@ function renderCurrent() {
 
 // Sites go in two groups, Blocked and Limited, each opened or closed on its
 // own; the popup remembers which are open.
-function renderList() {
+function renderList(): void {
   const sites = [...state.sites].sort((a, b) => a.domain.localeCompare(b.domain));
   empty.hidden = sites.length > 0;
   for (const group of groups) {
-    const mode = group.dataset.group;
+    const mode = modeOf(group.dataset.group);
     const members = sites.filter((site) => site.mode === mode);
     group.hidden = members.length === 0;
     group.open = state.openGroups[mode];
     fill(group, 'count', members.length);
-    group.querySelector('[data-field="list"]').replaceChildren(...members.map(siteRow));
+    find(group, '[data-field="list"]', HTMLUListElement).replaceChildren(...members.map(siteRow));
   }
   applyLock();
 }
 
 for (const group of groups) {
   group.addEventListener('toggle', () => {
-    const mode = group.dataset.group;
+    const mode = modeOf(group.dataset.group);
     // Setting `open` while rendering fires this too; only a real change is saved.
     if (group.open === state.openGroups[mode]) return;
     state.openGroups = { ...state.openGroups, [mode]: group.open };
@@ -150,31 +155,31 @@ for (const group of groups) {
   });
 }
 
-function siteRow(site) {
-  const row = clone('site-row').firstElementChild;
+function siteRow(site: Site): HTMLLIElement {
+  const row = find(cloneTemplate('site-row'), 'li', HTMLLIElement);
   fill(row, 'domain', site.domain);
-  const remove = row.querySelector('[data-action="remove"]');
+  const remove = find(row, '[data-action="remove"]', HTMLButtonElement);
   remove.setAttribute('aria-label', `Remove ${site.domain}`);
   remove.addEventListener('click', () => {
     saveSites((sites) => sites.filter((s) => s.domain !== site.domain));
   });
 
   if (site.mode !== MODE.LIMIT) {
-    row.append(clone('site-row-blocked'));
+    row.append(cloneTemplate('site-row-blocked'));
     return row;
   }
 
   row.dataset.clock = site.domain;
-  row.append(clone('site-row-limit'));
-  const minutes = row.querySelector('[data-action="minutes"]');
-  minutes.value = site.minutes;
+  row.append(cloneTemplate('site-row-limit'));
+  const minutes = find(row, '[data-action="minutes"]', HTMLInputElement);
+  minutes.value = String(site.minutes);
   minutes.setAttribute('aria-label', `Minutes a day on ${site.domain}`);
   minutes.addEventListener('change', () => {
     const value = parseMinutes(minutes.value);
-    const raised = isLocked() && loosens(site, { ...site, minutes: value });
+    const raised = value !== null && isLocked() && loosens(site, { ...site, minutes: value });
     lockError.textContent = raised ? MESSAGE.locked : '';
-    if (!value || raised) {
-      minutes.value = site.minutes;
+    if (value === null || raised) {
+      minutes.value = String(site.minutes);
       return;
     }
     saveSites((sites) => sites.map((s) => (s.domain === site.domain ? { ...s, minutes: value } : s)));
@@ -183,43 +188,50 @@ function siteRow(site) {
 }
 
 // Countdowns tick every second between storage updates.
-function renderClocks() {
+function renderClocks(): void {
   const now = Date.now();
-  for (const node of document.querySelectorAll('[data-clock]')) {
-    const site = siteFor(node.dataset.clock);
+  for (const node of document.querySelectorAll<HTMLElement>('[data-clock]')) {
+    const site = siteFor(node.dataset.clock ?? '');
     if (site?.mode !== MODE.LIMIT) continue;
     const { ms, share, spent } = timeLeft(site, state, now);
     fill(node, 'time', formatClock(ms));
-    node.querySelector('[data-field="meter"]').style.setProperty('--left', share);
+    find(node, '[data-field="meter"]', HTMLElement).style.setProperty('--left', String(share));
     node.classList.toggle('is-spent', spent);
   }
 }
 
-function syncAddMode() {
-  addForm.querySelector('[data-field="minutes"]').hidden = addForm.mode.value !== MODE.LIMIT;
+function syncAddMode(): void {
+  find(addForm, '[data-field="minutes"]', HTMLElement).hidden = addMode() !== MODE.LIMIT;
 }
 
-addForm.minutes.value = DEFAULT_LIMIT_MINUTES;
+addMinutes.value = String(DEFAULT_LIMIT_MINUTES);
 addForm.addEventListener('change', syncAddMode);
 addForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const domain = normalizeDomain(addForm.domain.value);
-  const mode = addForm.mode.value;
-  const minutes = mode === MODE.LIMIT ? parseMinutes(addForm.minutes.value) : null;
+  const domain = normalizeDomain(addDomain.value);
+  const mode = addMode();
+  const minutes = parseMinutes(addMinutes.value);
   if (!domain) {
     addError.textContent = MESSAGE.badDomain;
-  } else if (mode === MODE.LIMIT && !minutes) {
-    addError.textContent = MESSAGE.badMinutes;
-  } else if (isLocked() && puttingLoosens(state.sites, { domain, mode, minutes })) {
-    addError.textContent = MESSAGE.lockedAdd(governingSite(state.sites, domain).domain);
-  } else {
-    addError.textContent = '';
-    await putSite(mode === MODE.LIMIT ? { domain, mode, minutes } : { domain, mode });
-    addForm.domain.value = '';
+    return;
   }
+  let site: Site;
+  if (mode === MODE.BLOCK) site = { domain, mode };
+  else if (minutes) site = { domain, mode, minutes };
+  else {
+    addError.textContent = MESSAGE.badMinutes;
+    return;
+  }
+  if (isLocked() && puttingLoosens(state.sites, site)) {
+    addError.textContent = MESSAGE.lockedAdd(governingSite(state.sites, domain)?.domain ?? domain);
+    return;
+  }
+  addError.textContent = '';
+  await putSite(site);
+  addDomain.value = '';
 });
 
-function renderResetTime() {
+function renderResetTime(): void {
   resetTime.value = timeInputValue(state.resetMinutes);
 }
 
@@ -231,16 +243,18 @@ resetTime.addEventListener('change', () => {
 
 // Locked, the popup turns off what only loosens rules: Remove and the reset
 // time. Limit fields stay on, since lowering a limit is fine.
-function applyLock() {
+function applyLock(): void {
   const locked = isLocked();
-  for (const button of document.querySelectorAll('[data-action="remove"]')) button.disabled = locked;
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action="remove"]')) {
+    button.disabled = locked;
+  }
   resetTime.disabled = locked;
 }
 
-function renderLock() {
+function renderLock(): void {
   const lock = lockHolds(state.lock, Date.now()) ? state.lock : null;
   const id = !lock ? 'lock-none' : unlocked ? 'lock-open' : lock.resetAt ? 'lock-resetting' : 'lock-locked';
-  const view = clone(id);
+  const view = cloneTemplate(id);
   if (lock?.resetAt) fill(view, 'reset-at', formatResetAt(lock.resetAt));
   lockView.replaceChildren(view);
   applyLock();
@@ -248,8 +262,11 @@ function renderLock() {
 
 lockView.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (!(event.target instanceof HTMLFormElement)) return;
   const form = event.target;
-  const code = form.code.value;
+  const input = find(form, '[name="code"]', HTMLInputElement);
+  const code = input.value;
+  const lock = state.lock;
   if (form.dataset.action === 'set-lock') {
     if (code.length < MIN_LOCK_CODE_LENGTH) {
       lockError.textContent = MESSAGE.shortCode;
@@ -257,31 +274,33 @@ lockView.addEventListener('submit', async (event) => {
     }
     lockError.textContent = '';
     await chrome.storage.local.set({ lock: await makeLock(code) });
-  } else if (await matchesLock(state.lock, code)) {
+  } else if (lock && (await matchesLock(lock, code))) {
     lockError.textContent = '';
     unlocked = true;
     // Remembering the code ends any "Forgot code" wait.
-    if (state.lock.resetAt) await chrome.storage.local.set({ lock: cancelLockReset(state.lock) });
+    if (lock.resetAt) await chrome.storage.local.set({ lock: cancelLockReset(lock) });
     renderLock();
   } else {
     lockError.textContent = MESSAGE.wrongCode;
-    form.code.select();
+    input.select();
   }
 });
 
 lockView.addEventListener('click', (event) => {
-  const action = event.target.closest('button[data-action]')?.dataset.action;
+  const button = event.target instanceof Element ? event.target.closest('button') : null;
+  const action = button?.dataset.action;
+  const lock = state.lock;
   if (action === 'remove-lock' && unlocked) {
     unlocked = false;
     chrome.storage.local.set({ lock: null });
-  } else if (action === 'forgot-code') {
-    chrome.storage.local.set({ lock: startLockReset(state.lock, Date.now()) });
-  } else if (action === 'keep-lock') {
-    chrome.storage.local.set({ lock: cancelLockReset(state.lock) });
+  } else if (action === 'forgot-code' && lock) {
+    chrome.storage.local.set({ lock: startLockReset(lock, Date.now()) });
+  } else if (action === 'keep-lock' && lock) {
+    chrome.storage.local.set({ lock: cancelLockReset(lock) });
   }
 });
 
-function onStorageChanged(changes, area) {
+function onStorageChanged(changes: Record<string, chrome.storage.StorageChange>, area: chrome.storage.AreaName): void {
   applyChanges(state, changes, area);
   if (area === 'local' && changes.resetMinutes) renderResetTime();
   if (area === 'local' && changes.lock) renderLock();
@@ -293,7 +312,7 @@ function onStorageChanged(changes, area) {
   renderClocks();
 }
 
-async function start() {
+async function start(): Promise<void> {
   const [stored, [tab]] = await Promise.all([
     loadState(),
     chrome.tabs.query({ active: true, currentWindow: true }),

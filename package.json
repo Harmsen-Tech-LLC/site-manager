@@ -4,13 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild extension/timer.js --bundle --format=iife --loader:.css=text --outfile=extension/timer.bundle.js",
-    "test": "node --test 'test/unit/*.test.js'",
+    "build": "node scripts/build.ts",
+    "typecheck": "tsc",
+    "test": "npm run typecheck && node --test 'test/unit/*.test.ts'",
     "pretest:e2e": "npm run build",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "esbuild": "^0.28.2"
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
   }
 }
