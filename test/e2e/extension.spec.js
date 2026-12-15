@@ -96,6 +96,35 @@ test('the popup adds a site with a limit and lists it', async ({ page, extension
   expect(sites).toEqual([{ domain: 'videos.test', mode: MODE.LIMIT, minutes: 20 }]);
 });
 
+test('the popup groups blocked and limited sites, and remembers a closed group', async ({
+  page,
+  setSites,
+  extensionId,
+}) => {
+  await setSites([
+    { domain: 'a.test', mode: MODE.BLOCK },
+    { domain: 'b.test', mode: MODE.BLOCK },
+    { domain: 'c.test', mode: MODE.LIMIT, minutes: 10 },
+  ]);
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  const blocked = page.locator('[data-group="block"]');
+  const limited = page.locator('[data-group="limit"]');
+  await expect(blocked.locator('summary')).toHaveText('Blocked 2');
+  await expect(limited.locator('summary')).toHaveText('Limited 1');
+  await expect(blocked.getByRole('listitem')).toHaveCount(2);
+  await expect(limited.getByRole('listitem')).toContainText('c.test');
+
+  await blocked.locator('summary').click();
+  await expect(blocked.getByText('a.test')).toBeHidden();
+
+  await expect
+    .poll(() => page.evaluate(() => chrome.storage.local.get('openGroups').then((s) => s.openGroups)))
+    .toEqual({ [MODE.BLOCK]: false, [MODE.LIMIT]: true });
+  await page.reload();
+  await expect(blocked.getByText('a.test')).toBeHidden();
+  await expect(limited.getByText('c.test')).toBeVisible();
+});
+
 test('the popup sets when limits reset, and the blocked page says it', async ({
   context,
   page,

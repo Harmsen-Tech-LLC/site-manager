@@ -11,7 +11,14 @@
 
     <section class="sites" aria-labelledby="sites-heading">
       <h2 id="sites-heading">Your sites</h2>
-      <ul id="site-list" class="site-list"></ul>
+      <details class="group" data-group="block">
+        <summary>Blocked <span class="count" data-field="count"></span></summary>
+        <ul class="site-list" data-field="list"></ul>
+      </details>
+      <details class="group" data-group="limit">
+        <summary>Limited <span class="count" data-field="count"></span></summary>
+        <ul class="site-list" data-field="list"></ul>
+      </details>
       <p id="empty" class="hint" hidden>No sites yet. Block the site you’re on, or add one below.</p>
     </section>
 

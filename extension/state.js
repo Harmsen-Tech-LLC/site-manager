@@ -4,14 +4,21 @@
 //   local.resetMinutes  when limits reset, in minutes past local midnight
 //   local.usage         { resetAt, ms: { [domain]: milliseconds since the last reset } }
 //   local.timerPosition where the on-page timer sits (see anchorFor in lib.js)
+//   local.openGroups    { block, limit }: which site groups the popup shows open
 //   session.tracking    { domain, since } for the limited site in front right now
-// The popup writes sites and resetMinutes, the on-page timer writes its
+// The popup writes sites, resetMinutes, and openGroups, the on-page timer writes its
 // position, and only the service worker writes usage and tracking.
 
-import { DEFAULT_RESET_MINUTES, DEFAULT_TIMER_POSITION } from './lib.js';
+import { DEFAULT_OPEN_GROUPS, DEFAULT_RESET_MINUTES, DEFAULT_TIMER_POSITION } from './lib.js';
 
 const DEFAULTS = Object.freeze({
-  local: { sites: [], resetMinutes: DEFAULT_RESET_MINUTES, usage: null, timerPosition: DEFAULT_TIMER_POSITION },
+  local: {
+    sites: [],
+    resetMinutes: DEFAULT_RESET_MINUTES,
+    usage: null,
+    timerPosition: DEFAULT_TIMER_POSITION,
+    openGroups: DEFAULT_OPEN_GROUPS,
+  },
   session: { tracking: null },
 });
 
