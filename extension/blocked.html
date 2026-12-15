@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blocked</title>
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="blocked.css">
+  </head>
+  <body>
+    <main id="page"></main>
+
+    <template id="state-blocked">
+      <h1><span data-field="domain"></span> is blocked.</h1>
+      <p>You blocked it in Site Blocker. Remove it from your sites there to visit again.</p>
+    </template>
+
+    <template id="state-spent">
+      <p class="clock" aria-hidden="true">0:00</p>
+      <h1>That’s your <span data-field="limit"></span> on <span data-field="domain"></span> today.</h1>
+      <p>It opens again at <span data-field="reset"></span>.</p>
+    </template>
+
+    <template id="state-open">
+      <h1><span data-field="domain"></span> is open again.</h1>
+      <p><a data-field="link">Go to <span data-field="domain"></span></a></p>
+    </template>
+
+    <script type="module" src="blocked.js"></script>
+  </body>
+</html>

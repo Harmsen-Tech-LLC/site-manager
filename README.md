@@ -1,0 +1,59 @@
+# Site Blocker
+
+A Chrome extension that blocks sites outright, or gives them a daily time limit.
+
+| Popup | On the page | When time runs out |
+| --- | --- | --- |
+| <img src="docs/popup.png" alt="Popup with 18:42 left on youtube.com, and a list of sites" width="240"> | <img src="docs/timer.png" alt="A page with a small 18:42 countdown in its bottom-right corner" width="360"> | <img src="docs/blocked.png" alt="Blocked page: That's your 15 minutes on reddit.com today" width="360"> |
+
+## Install
+
+1. Open `chrome://extensions` and turn on **Developer mode** (top right).
+2. Click **Load unpacked** and choose the `extension` folder in this repo.
+3. Pin Site Blocker from the puzzle-piece menu so its button stays in the toolbar.
+
+After changing the code, click the reload arrow on the extension's card.
+
+## Use
+
+Click the toolbar button on any site to **Block** it or **Set limit** in minutes a day. You can also add any
+site by address, change a limit, or remove a site from the list.
+
+- A site covers its subdomains: `youtube.com` also covers `www.youtube.com` and `m.youtube.com`.
+- The most specific site wins, so a 10-minute limit on `mail.google.com` still works under a block on
+  `google.com`.
+- Tabs already open on a site go to the blocked page as soon as it's blocked or its time runs out.
+- On a site with a limit, a small countdown sits in the bottom-right corner of the page. Drag it
+  anywhere; it snaps to the nearest corner, and every tab puts it in the same spot. Tabs that were
+  open before you installed or reloaded the extension show it once you reload them.
+- Limits reset each day at midnight, or at the time you set at the bottom of the popup. Changing it
+  moves the next reset but keeps the time you've already used.
+
+## How time is counted
+
+Time counts only for the active tab in the focused Chrome window. It stops when Chrome is in the
+background, when the screen locks, and after 60 seconds without keyboard or mouse input, unless the tab
+is playing sound, so watching a video still counts.
+
+Loaded unpacked, a site closes when its time runs out. Chrome holds alarms in packed extensions to
+at least 30 seconds, so a Chrome Web Store build could run up to 30 seconds over.
+
+## Develop
+
+```sh
+npm install
+npm test                         # unit tests for the logic in extension/lib.js
+npx playwright install chromium  # once, for the browser tests
+npm run test:e2e                 # loads the extension in Chromium and checks blocking and timing
+```
+
+The browser tests map every `*.test` host to a local server, so they need no network.
+
+| File | What it does |
+| --- | --- |
+| `extension/background.js` | Keeps Chrome's blocking rules in step with the site list, and counts time. |
+| `extension/lib.js` | Pure logic shared by every page: matching sites, usage, resets, rules, and formatting. |
+| `extension/state.js` | Reads the stored sites, reset time, usage, and tracking, with defaults. |
+| `extension/popup.*` | The toolbar popup. |
+| `extension/blocked.*` | The page shown in place of a blocked site. |
+| `extension/timer.*` | The countdown shown on pages of sites with a limit. |

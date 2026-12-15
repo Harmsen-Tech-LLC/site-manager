@@ -1,0 +1,213 @@
+import {
+  BLOCKED_PAGE,
+  DEFAULT_LIMIT_MINUTES,
+  MAX_LIMIT_MINUTES,
+  MODE,
+  SECOND_MS,
+  findSite,
+  formatClock,
+  hostOf,
+  normalizeDomain,
+  parseMinutes,
+  parseTimeInput,
+  timeInputValue,
+  timeLeft,
+} from './lib.js';
+import { applyChanges, loadState } from './state.js';
+
+const BLOCKED_PAGE_URL = chrome.runtime.getURL(BLOCKED_PAGE);
+const MESSAGE = Object.freeze({
+  badDomain: 'Enter a website address, like example.com.',
+  badMinutes: `Enter a limit from 1 to ${MAX_LIMIT_MINUTES} minutes.`,
+});
+
+let state = null;
+let tabUrl = null;
+
+const current = document.getElementById('current');
+const list = document.getElementById('site-list');
+const empty = document.getElementById('empty');
+const addForm = document.getElementById('add-form');
+const addError = document.getElementById('add-error');
+const resetTime = document.getElementById('reset-time');
+
+const clone = (id) => document.getElementById(id).content.cloneNode(true);
+const fill = (root, field, text) => {
+  for (const node of root.querySelectorAll(`[data-field="${field}"]`)) node.textContent = text;
+};
+const siteFor = (domain) => state.sites.find((site) => site.domain === domain);
+
+// Only the popup writes the site list; the service worker reacts to the change.
+async function saveSites(change) {
+  const { sites = [] } = await chrome.storage.local.get('sites');
+  await chrome.storage.local.set({ sites: change(sites) });
+}
+
+function putSite(site) {
+  return saveSites((sites) => [...sites.filter((s) => s.domain !== site.domain), site]);
+}
+
+// What the active tab is about: a site to act on, or the blocked page's site.
+function currentTarget() {
+  const url = tabUrl;
+  if (!url) return null;
+  if (url.startsWith(BLOCKED_PAGE_URL)) {
+    const domain = new URL(url).searchParams.get('site');
+    return domain ? { domain, site: siteFor(domain) ?? null } : null;
+  }
+  const site = findSite(state.sites, url);
+  const domain = site?.domain ?? normalizeDomain(hostOf(url));
+  return domain ? { domain, site } : null;
+}
+
+function renderCurrent() {
+  const target = currentTarget();
+  current.replaceChildren();
+  current.removeAttribute('data-clock');
+  current.classList.remove('is-spent');
+  if (!target) {
+    current.append(clone('current-none'));
+    return;
+  }
+
+  const { domain, site } = target;
+  if (site?.mode === MODE.LIMIT) {
+    const view = clone('current-limit');
+    fill(view, 'domain', domain);
+    current.dataset.clock = domain;
+    current.append(view);
+    return;
+  }
+  if (site) {
+    const view = clone('current-blocked');
+    fill(view, 'domain', domain);
+    current.append(view);
+    return;
+  }
+
+  const view = clone('current-new');
+  fill(view, 'domain', domain);
+  const limitForm = view.querySelector('[data-action="limit"]');
+  limitForm.minutes.value = DEFAULT_LIMIT_MINUTES;
+  const error = view.querySelector('[data-field="error"]');
+  view.querySelector('[data-action="block"]').addEventListener('click', () => {
+    putSite({ domain, mode: MODE.BLOCK });
+  });
+  limitForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const minutes = parseMinutes(limitForm.minutes.value);
+    error.textContent = minutes ? '' : MESSAGE.badMinutes;
+    if (minutes) putSite({ domain, mode: MODE.LIMIT, minutes });
+  });
+  current.append(view);
+}
+
+function renderList() {
+  const sites = [...state.sites].sort((a, b) => a.domain.localeCompare(b.domain));
+  empty.hidden = sites.length > 0;
+  list.replaceChildren(...sites.map(siteRow));
+}
+
+function siteRow(site) {
+  const row = clone('site-row').firstElementChild;
+  fill(row, 'domain', site.domain);
+  const remove = row.querySelector('[data-action="remove"]');
+  remove.setAttribute('aria-label', `Remove ${site.domain}`);
+  remove.addEventListener('click', () => {
+    saveSites((sites) => sites.filter((s) => s.domain !== site.domain));
+  });
+
+  if (site.mode !== MODE.LIMIT) {
+    row.append(clone('site-row-blocked'));
+    return row;
+  }
+
+  row.dataset.clock = site.domain;
+  row.append(clone('site-row-limit'));
+  const minutes = row.querySelector('[data-action="minutes"]');
+  minutes.value = site.minutes;
+  minutes.setAttribute('aria-label', `Minutes a day on ${site.domain}`);
+  minutes.addEventListener('change', () => {
+    const value = parseMinutes(minutes.value);
+    if (!value) {
+      minutes.value = site.minutes;
+      return;
+    }
+    saveSites((sites) => sites.map((s) => (s.domain === site.domain ? { ...s, minutes: value } : s)));
+  });
+  return row;
+}
+
+// Countdowns tick every second between storage updates.
+function renderClocks() {
+  const now = Date.now();
+  for (const node of document.querySelectorAll('[data-clock]')) {
+    const site = siteFor(node.dataset.clock);
+    if (site?.mode !== MODE.LIMIT) continue;
+    const { ms, share, spent } = timeLeft(site, state, now);
+    fill(node, 'time', formatClock(ms));
+    node.querySelector('[data-field="meter"]').style.setProperty('--left', share);
+    node.classList.toggle('is-spent', spent);
+  }
+}
+
+function syncAddMode() {
+  addForm.querySelector('[data-field="minutes"]').hidden = addForm.mode.value !== MODE.LIMIT;
+}
+
+addForm.minutes.value = DEFAULT_LIMIT_MINUTES;
+addForm.addEventListener('change', syncAddMode);
+addForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const domain = normalizeDomain(addForm.domain.value);
+  const mode = addForm.mode.value;
+  const minutes = mode === MODE.LIMIT ? parseMinutes(addForm.minutes.value) : null;
+  if (!domain) {
+    addError.textContent = MESSAGE.badDomain;
+  } else if (mode === MODE.LIMIT && !minutes) {
+    addError.textContent = MESSAGE.badMinutes;
+  } else {
+    addError.textContent = '';
+    await putSite(mode === MODE.LIMIT ? { domain, mode, minutes } : { domain, mode });
+    addForm.domain.value = '';
+  }
+});
+
+function renderResetTime() {
+  resetTime.value = timeInputValue(state.resetMinutes);
+}
+
+resetTime.addEventListener('change', () => {
+  const minutes = parseTimeInput(resetTime.value);
+  if (minutes === null) renderResetTime();
+  else chrome.storage.local.set({ resetMinutes: minutes });
+});
+
+function onStorageChanged(changes, area) {
+  applyChanges(state, changes, area);
+  if (area === 'local' && changes.resetMinutes) renderResetTime();
+  // Re-render the list only when it changes, so typing in it isn't interrupted.
+  if (area === 'local' && changes.sites) {
+    renderCurrent();
+    renderList();
+  }
+  renderClocks();
+}
+
+async function start() {
+  const [stored, [tab]] = await Promise.all([
+    loadState(),
+    chrome.tabs.query({ active: true, currentWindow: true }),
+  ]);
+  state = stored;
+  tabUrl = tab?.url ?? null;
+  chrome.storage.onChanged.addListener(onStorageChanged);
+  syncAddMode();
+  renderResetTime();
+  renderCurrent();
+  renderList();
+  renderClocks();
+  setInterval(renderClocks, SECOND_MS);
+}
+
+start();

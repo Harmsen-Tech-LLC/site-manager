@@ -1,0 +1,167 @@
+import { DEFAULT_RESET_MINUTES, MINUTE_MS, MODE, nextReset } from '../../extension/lib.js';
+import { expect, test } from './fixtures.js';
+
+// Usage as the service worker stores it, for time already spent since the last reset.
+const used = (ms) => ({ resetAt: nextReset(Date.now(), DEFAULT_RESET_MINUTES), ms });
+
+test('blocks a listed site and its subdomains', async ({ page, setSites, site, blockedPage }) => {
+  await setSites([{ domain: 'blocked.test', mode: MODE.BLOCK }]);
+
+  await page.goto(site('www.blocked.test')).catch(() => {});
+  await expect(page).toHaveURL(blockedPage('blocked.test'));
+  await expect(page.getByRole('heading')).toHaveText('blocked.test is blocked.');
+
+  await page.goto(site('fine.test'));
+  await expect(page.getByRole('heading')).toHaveText(/Welcome to fine\.test/);
+});
+
+test('sends a tab already open on a site to the blocked page', async ({ page, setSites, site, blockedPage }) => {
+  await page.goto(site('later.test'));
+  await setSites([{ domain: 'later.test', mode: MODE.BLOCK }]);
+  await expect(page).toHaveURL(blockedPage('later.test'));
+});
+
+test('blocks a limited site once today’s time is used up', async ({ page, setSites, site, blockedPage }) => {
+  await setSites(
+    [{ domain: 'timed.test', mode: MODE.LIMIT, minutes: 1 }],
+    used({ 'timed.test': MINUTE_MS }),
+  );
+
+  await page.goto(site('timed.test')).catch(() => {});
+  await expect(page).toHaveURL(blockedPage('timed.test'));
+  await expect(page.getByRole('heading')).toHaveText('That’s your 1 minute on timed.test today.');
+});
+
+test('counts time on the tab in front and blocks the site when it runs out', async ({
+  page,
+  setSites,
+  site,
+  blockedPage,
+  serviceWorker,
+}) => {
+  await setSites(
+    [{ domain: 'clock.test', mode: MODE.LIMIT, minutes: 1 }],
+    used({ 'clock.test': MINUTE_MS - 3000 }),
+  );
+
+  await page.goto(site('clock.test'));
+  await expect
+    .poll(() => serviceWorker.evaluate(() => chrome.storage.session.get('tracking').then((s) => s.tracking?.domain)))
+    .toBe('clock.test');
+  await expect(page).toHaveURL(blockedPage('clock.test'), { timeout: 15_000 });
+});
+
+test('a limited subdomain stays open under a blocked parent', async ({ page, setSites, site, blockedPage }) => {
+  await setSites([
+    { domain: 'parent.test', mode: MODE.BLOCK },
+    { domain: 'mail.parent.test', mode: MODE.LIMIT, minutes: 30 },
+  ]);
+
+  await page.goto(site('mail.parent.test'));
+  await expect(page).toHaveURL(site('mail.parent.test'));
+
+  await page.goto(site('www.parent.test')).catch(() => {});
+  await expect(page).toHaveURL(blockedPage('parent.test'));
+});
+
+test('the blocked page says when a removed site is open again', async ({ page, setSites, site, blockedPage }) => {
+  await setSites([{ domain: 'gone.test', mode: MODE.BLOCK }]);
+  await page.goto(site('gone.test')).catch(() => {});
+  await expect(page).toHaveURL(blockedPage('gone.test'));
+
+  await setSites([]);
+  await expect(page.getByRole('heading')).toHaveText('gone.test is open again.');
+  await expect(page.getByRole('link', { name: 'Go to gone.test' })).toHaveAttribute('href', 'https://gone.test/');
+});
+
+test('the popup adds a site with a limit and lists it', async ({ page, extensionId, serviceWorker }) => {
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(page.getByText('Open a website to block it')).toBeVisible();
+
+  await page.getByLabel('Add a site').fill('https://www.Videos.test/watch');
+  await page.getByRole('radio', { name: 'Limit' }).check();
+  await page.getByLabel('Minutes a day', { exact: true }).fill('20');
+  await page.getByRole('button', { name: 'Add' }).click();
+
+  await expect(page.getByRole('listitem')).toContainText('videos.test');
+  await expect(page.getByLabel('Minutes a day on videos.test')).toHaveValue('20');
+  await expect(page.getByRole('listitem')).toContainText('20:00 left');
+  const { sites } = await serviceWorker.evaluate(() => chrome.storage.local.get('sites'));
+  expect(sites).toEqual([{ domain: 'videos.test', mode: MODE.LIMIT, minutes: 20 }]);
+});
+
+test('the popup sets when limits reset, and the blocked page says it', async ({
+  context,
+  page,
+  setSites,
+  site,
+  blockedPage,
+  extensionId,
+  serviceWorker,
+}) => {
+  await setSites([{ domain: 'late.test', mode: MODE.LIMIT, minutes: 5 }], used({ 'late.test': 5 * MINUTE_MS }));
+  await page.goto(site('late.test')).catch(() => {});
+  await expect(page).toHaveURL(blockedPage('late.test'));
+  await expect(page.getByText('It opens again at midnight.')).toBeVisible();
+
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(popup.getByLabel('Limits reset each day at')).toHaveValue('00:00');
+  await popup.getByLabel('Limits reset each day at').fill('04:30');
+
+  await expect(page.getByText('It opens again at 4:30 AM.')).toBeVisible();
+  const { resetMinutes } = await serviceWorker.evaluate(() => chrome.storage.local.get('resetMinutes'));
+  expect(resetMinutes).toBe(4 * 60 + 30);
+});
+
+test('shows a timer on a limited site that can be dragged to another corner', async ({
+  context,
+  page,
+  setSites,
+  site,
+  serviceWorker,
+}) => {
+  await setSites([{ domain: 'watch.test', mode: MODE.LIMIT, minutes: 30 }], used({ 'watch.test': 10 * MINUTE_MS }));
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.goto(site('www.watch.test'));
+
+  const timer = page.getByRole('timer', { name: 'Time left on watch.test today' });
+  await expect(timer).toHaveText(/^(20:00|19:\d\d)$/);
+  const start = await timer.boundingBox();
+  expect(1000 - (start.x + start.width)).toBeLessThan(40);
+  expect(700 - (start.y + start.height)).toBeLessThan(40);
+
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(100, 80, { steps: 5 });
+  await page.mouse.up();
+
+  await expect
+    .poll(() => serviceWorker.evaluate(() => chrome.storage.local.get('timerPosition').then((s) => s.timerPosition)))
+    .toMatchObject({ horizontal: 'left', vertical: 'top' });
+
+  const other = await context.newPage();
+  await other.setViewportSize({ width: 1000, height: 700 });
+  await other.goto(site('watch.test'));
+  const moved = await other.getByRole('timer').boundingBox();
+  expect(moved.x).toBeLessThan(100);
+  expect(moved.y).toBeLessThan(100);
+});
+
+test('the timer appears only once a site has a limit', async ({ page, setSites, site }) => {
+  await page.goto(site('free.test'));
+  await expect(page.getByRole('heading')).toHaveText(/Welcome to free\.test/);
+  await expect(page.getByRole('timer')).toHaveCount(0);
+
+  await setSites([{ domain: 'free.test', mode: MODE.LIMIT, minutes: 15 }]);
+  await expect(page.getByRole('timer')).toHaveText(/^(15:00|14:\d\d)$/);
+
+  await setSites([]);
+  await expect(page.getByRole('timer')).toHaveCount(0);
+});
+
+test('the timer shows on a page with a strict content security policy', async ({ page, setSites, site }) => {
+  await setSites([{ domain: 'strict.test', mode: MODE.LIMIT, minutes: 15 }]);
+  await page.goto(site('strict.test'));
+  await expect(page.getByRole('timer')).toHaveText(/^(15:00|14:\d\d)$/);
+});
