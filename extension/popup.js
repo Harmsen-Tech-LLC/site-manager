@@ -25,7 +25,7 @@ let state = null;
 let tabUrl = null;
 
 const current = document.getElementById('current');
-const list = document.getElementById('site-list');
+const groups = document.querySelectorAll('[data-group]');
 const empty = document.getElementById('empty');
 const addForm = document.getElementById('add-form');
 const addError = document.getElementById('add-error');
@@ -102,10 +102,29 @@ function renderCurrent() {
   current.append(view);
 }
 
+// Sites go in two groups, Blocked and Limited, each opened or closed on its
+// own; the popup remembers which are open.
 function renderList() {
   const sites = [...state.sites].sort((a, b) => a.domain.localeCompare(b.domain));
   empty.hidden = sites.length > 0;
-  list.replaceChildren(...sites.map(siteRow));
+  for (const group of groups) {
+    const mode = group.dataset.group;
+    const members = sites.filter((site) => site.mode === mode);
+    group.hidden = members.length === 0;
+    group.open = state.openGroups[mode];
+    fill(group, 'count', members.length);
+    group.querySelector('[data-field="list"]').replaceChildren(...members.map(siteRow));
+  }
+}
+
+for (const group of groups) {
+  group.addEventListener('toggle', () => {
+    const mode = group.dataset.group;
+    // Setting `open` while rendering fires this too; only a real change is saved.
+    if (group.open === state.openGroups[mode]) return;
+    state.openGroups = { ...state.openGroups, [mode]: group.open };
+    chrome.storage.local.set({ openGroups: state.openGroups });
+  });
 }
 
 function siteRow(site) {

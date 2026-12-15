@@ -4,7 +4,7 @@ A Chrome extension that blocks sites outright, or gives them a daily time limit.
 
 | Popup | On the page | When time runs out |
 | --- | --- | --- |
-| <img src="docs/popup.png" alt="Popup with 18:42 left on youtube.com, and a list of sites" width="240"> | <img src="docs/timer.png" alt="A page with a small 18:42 countdown in its bottom-right corner" width="360"> | <img src="docs/blocked.png" alt="Blocked page: That's your 15 minutes on reddit.com today" width="360"> |
+| <img src="docs/popup.png" alt="Popup with 18:42 left on youtube.com, a closed Blocked group, and an open Limited group of sites" width="240"> | <img src="docs/timer.png" alt="A page with a small 18:42 countdown in its bottom-right corner" width="360"> | <img src="docs/blocked.png" alt="Blocked page: That's your 15 minutes on reddit.com today" width="360"> |
 
 ## Install
 
@@ -18,7 +18,8 @@ After changing the code, click the reload arrow on the extension's card.
 ## Use
 
 Click the toolbar button on any site to **Block** it or **Set limit** in minutes a day. You can also add any
-site by address, change a limit, or remove a site from the list.
+site by address, change a limit, or remove a site from the list. The list is split into Blocked and
+Limited groups; click a group's name to open or close it, and the popup remembers which are open.
 
 - A site covers its subdomains: `youtube.com` also covers `www.youtube.com` and `m.youtube.com`.
 - The most specific site wins, so a 10-minute limit on `mail.google.com` still works under a block on

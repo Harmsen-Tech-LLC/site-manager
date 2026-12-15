@@ -100,9 +100,24 @@ input[type="number"] {
   color: var(--muted);
 }
 
+.group {
+  margin-top: 8px;
+}
+
+.group > summary {
+  padding: 6px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.group .count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .site-list {
   list-style: none;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
 }
 

@@ -20,6 +20,9 @@ export const MAX_TRACKED_GAP_MS = 2 * MINUTE_MS;
 
 export const BLOCKED_PAGE = '/blocked.html';
 
+// The popup's Blocked and Limited groups start open.
+export const DEFAULT_OPEN_GROUPS = Object.freeze({ [MODE.BLOCK]: true, [MODE.LIMIT]: true });
+
 const WEB_PROTOCOLS = new Set(['http:', 'https:']);
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//;
 
