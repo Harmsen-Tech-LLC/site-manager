@@ -12,6 +12,9 @@ import {
   formatClock,
   formatMinutes,
   formatResetTime,
+  loosens,
+  makeLock,
+  matchesLock,
   lastReset,
   nextReset,
   normalizeDomain,
@@ -157,3 +160,28 @@ test('anchorFor snaps a dropped timer to the nearest corner', () => {
   assert.deepEqual(anchorFor(box(880, 730), viewport), { horizontal: 'right', vertical: 'bottom', x: 20, y: 20 });
   assert.deepEqual(anchorFor(box(600, 100), viewport), { horizontal: 'right', vertical: 'top', x: 300, y: 100 });
 });
+
+test('loosens: removing a site, turning a block into a limit, or raising a limit', () => {
+  const blocked = { domain: 'a.com', mode: MODE.BLOCK };
+  const limited = { domain: 'a.com', mode: MODE.LIMIT, minutes: 20 };
+  assert.equal(loosens(blocked, null), true);
+  assert.equal(loosens(limited, null), true);
+  assert.equal(loosens(blocked, limited), true);
+  assert.equal(loosens(limited, { ...limited, minutes: 21 }), true);
+
+  assert.equal(loosens(null, blocked), false);
+  assert.equal(loosens(null, limited), false);
+  assert.equal(loosens(limited, blocked), false);
+  assert.equal(loosens(limited, { ...limited, minutes: 19 }), false);
+  assert.equal(loosens(blocked, blocked), false);
+});
+
+test('a lock keeps only a salted hash, and matches only its own code', async () => {
+  const lock = await makeLock('4321');
+  assert.deepEqual(Object.keys(lock).sort(), ['hash', 'salt']);
+  assert.ok(!JSON.stringify(lock).includes('4321'));
+  assert.equal(await matchesLock(lock, '4321'), true);
+  assert.equal(await matchesLock(lock, '1234'), false);
+  assert.notEqual((await makeLock('4321')).hash, lock.hash);
+});
+

@@ -5,8 +5,9 @@
 //   local.usage         { resetAt, ms: { [domain]: milliseconds since the last reset } }
 //   local.timerPosition where the on-page timer sits (see anchorFor in lib.js)
 //   local.openGroups    { block, limit }: which site groups the popup shows open
+//   local.lock          { salt, hash } of the lock code (see makeLock in lib.js), or null
 //   session.tracking    { domain, since } for the limited site in front right now
-// The popup writes sites, resetMinutes, and openGroups, the on-page timer writes its
+// The popup writes sites, resetMinutes, openGroups, and lock, the on-page timer writes its
 // position, and only the service worker writes usage and tracking.
 
 import { DEFAULT_OPEN_GROUPS, DEFAULT_RESET_MINUTES, DEFAULT_TIMER_POSITION } from './lib.js';
@@ -18,6 +19,7 @@ const DEFAULTS = Object.freeze({
     usage: null,
     timerPosition: DEFAULT_TIMER_POSITION,
     openGroups: DEFAULT_OPEN_GROUPS,
+    lock: null,
   },
   session: { tracking: null },
 });

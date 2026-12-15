@@ -45,6 +45,33 @@
       <input id="reset-time" type="time" required>
     </label>
 
+    <section class="lock" aria-labelledby="lock-heading">
+      <h2 id="lock-heading">Lock</h2>
+      <div id="lock-view" class="lock-view"></div>
+      <p id="lock-error" class="error" role="alert"></p>
+    </section>
+
+    <template id="lock-none">
+      <p class="hint">Set a code, and you'll need it to remove a site, raise a limit, or move the reset time.</p>
+      <form class="lock-form" data-action="set-lock" novalidate>
+        <input type="password" name="code" aria-label="New lock code" autocomplete="new-password">
+        <button type="submit" class="secondary">Set lock</button>
+      </form>
+    </template>
+
+    <template id="lock-locked">
+      <p class="hint">Locked. Enter the code to remove a site, raise a limit, or move the reset time.</p>
+      <form class="lock-form" data-action="unlock" novalidate>
+        <input type="password" name="code" aria-label="Lock code" autocomplete="off">
+        <button type="submit" class="secondary">Unlock</button>
+      </form>
+    </template>
+
+    <template id="lock-open">
+      <p class="hint">Unlocked until you close this popup.</p>
+      <button type="button" class="secondary" data-action="remove-lock">Remove lock</button>
+    </template>
+
     <template id="current-none">
       <p class="hint">Open a website to block it or give it a daily time limit.</p>
     </template>
