@@ -4,14 +4,12 @@ import type { Backup } from '../../extension/backup.ts';
 import { BACKUP_ERROR, backupFileName, backupText, parseBackup } from '../../extension/backup.ts';
 import { MODE } from '../../extension/lib.ts';
 
-const LOCK = { salt: 'c2FsdA==', hash: 'aGFzaA==' };
 const BACKUP: Backup = {
   sites: [
     { domain: 'reddit.com', mode: MODE.BLOCK },
     { domain: 'youtube.com', mode: MODE.LIMIT, minutes: 30 },
   ],
   resetMinutes: 240,
-  lock: LOCK,
 };
 const NOW = new Date(2026, 11, 15, 9, 30);
 const withChanges = (changes: Record<string, unknown>) =>
@@ -22,9 +20,10 @@ test('a backup restores exactly what it saved', () => {
   assert.equal(backupFileName(NOW), 'reign-backup-2026-12-15.json');
 });
 
-test('a backup leaves out a pending "Forgot code" wait', () => {
-  const text = backupText({ ...BACKUP, lock: { ...LOCK, resetAt: 5 } }, NOW);
-  assert.deepEqual(parseBackup(text), { backup: BACKUP });
+test("a backup never holds the lock code, and an older file's lock is ignored", () => {
+  assert.ok(!('lock' in JSON.parse(backupText(BACKUP, NOW))));
+  const versionOne = withChanges({ version: 1, lock: { salt: 'c2FsdA==', hash: 'aGFzaA==' } });
+  assert.deepEqual(parseBackup(versionOne), { backup: BACKUP });
 });
 
 test('parseBackup refuses files that are not Rei(g)n backups', () => {
@@ -52,8 +51,4 @@ test('parseBackup checks every value before trusting it', () => {
     { error: BACKUP_ERROR.duplicate('a.com') },
   );
   assert.deepEqual(parseBackup(withChanges({ resetMinutes: 1440 })), { error: BACKUP_ERROR.badReset });
-  assert.deepEqual(parseBackup(withChanges({ lock: { salt: '<script>', hash: 'x' } })), {
-    error: BACKUP_ERROR.badLock,
-  });
-  assert.deepEqual(parseBackup(withChanges({ lock: null })), { backup: { ...BACKUP, lock: null } });
 });

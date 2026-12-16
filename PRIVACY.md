@@ -30,7 +30,8 @@ The **Support** link opens a Stripe checkout in a new tab. If you pay, Stripe ha
 [Stripe's privacy policy](https://stripe.com/privacy), and Harmsen Tech LLC receives only the payment details
 Stripe shares with sellers, never your card number. Rei(g)n itself never learns whether you paid.
 
-Backup files are saved to your computer, and only you decide where they go.
+Backup files are saved to your computer, and only you decide where they go. They hold your sites and
+reset time, never your lock code.
 
 ## Removing your data
 

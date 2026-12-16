@@ -32,24 +32,21 @@ function showStatus(node: HTMLElement, text: string, isError = false): void {
 }
 
 saveButton.addEventListener('click', async () => {
-  const { sites, resetMinutes, lock } = await loadState();
+  const { sites, resetMinutes } = await loadState();
   const now = new Date();
   const name = backupFileName(now);
-  const url = URL.createObjectURL(
-    new Blob([backupText({ sites, resetMinutes, lock }, now)], { type: 'application/json' }),
-  );
+  const url = URL.createObjectURL(new Blob([backupText({ sites, resetMinutes }, now)], { type: 'application/json' }));
   const link = Object.assign(document.createElement('a'), { href: url, download: name });
   link.click();
   URL.revokeObjectURL(url);
   showStatus(saveStatus, MESSAGE.saved(name));
 });
 
-/** "12 sites (8 blocked, 4 limited), resetting at 4:00 AM, with a lock code." */
-function describe({ sites, resetMinutes, lock }: Backup): string {
+/** "This backup has 12 sites (8 blocked, 4 limited), resetting at 4:00 AM." */
+function describe({ sites, resetMinutes }: Backup): string {
   const blocked = sites.filter((site) => site.mode === MODE.BLOCK).length;
   const count = sites.length === 1 ? '1 site' : `${sites.length} sites`;
-  const lockText = lock ? ', with a lock code' : ', with no lock code';
-  return `This backup has ${count} (${blocked} blocked, ${sites.length - blocked} limited), resetting at ${formatResetTime(resetMinutes)}${lockText}.`;
+  return `This backup has ${count} (${blocked} blocked, ${sites.length - blocked} limited), resetting at ${formatResetTime(resetMinutes)}.`;
 }
 
 fileInput.addEventListener('change', async () => {
@@ -80,7 +77,7 @@ restoreForm.addEventListener('submit', async (event) => {
     codeInput.select();
     return;
   }
-  await save({ sites: chosen.sites, resetMinutes: chosen.resetMinutes, lock: chosen.lock });
+  await save({ sites: chosen.sites, resetMinutes: chosen.resetMinutes });
   showStatus(restoreStatus, MESSAGE.restored(chosen.sites.length));
   restoreForm.hidden = true;
   fileInput.value = '';
