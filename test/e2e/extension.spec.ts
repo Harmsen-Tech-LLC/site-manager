@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { Locator } from '@playwright/test';
 import type { Site, Tracking, Usage } from '../../extension/lib.ts';
 import { DEFAULT_RESET_MINUTES, MINUTE_MS, MODE, nextReset } from '../../extension/lib.ts';
@@ -344,18 +345,21 @@ test('the backup page saves the rules to a file and restores them, asking for th
     { domain: 'keep.test', mode: MODE.BLOCK },
     { domain: 'meter.test', mode: MODE.LIMIT, minutes: 20 },
   ]);
+  const { makeLock } = await import('../../extension/lock.ts');
+  const lock = await makeLock('2468');
   await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await page.evaluate((lock) => chrome.storage.sync.set({ lock }), lock);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Save a backup file' }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/^reign-backup-\d{4}-\d{2}-\d{2}\.json$/);
   const backupPath = await download.path();
+  // A short code can be guessed from its hash, so the file never holds the lock.
+  expect(JSON.parse(await readFile(backupPath, 'utf8'))).not.toHaveProperty('lock');
 
-  // Lose the sites and set a lock, then restore from the file.
-  const { makeLock } = await import('../../extension/lock.ts');
-  const lock = await makeLock('2468');
-  await page.evaluate((lock) => chrome.storage.sync.set({ sites: [], lock }), lock);
+  // Lose the sites, then restore from the file.
+  await page.evaluate(() => chrome.storage.sync.set({ sites: [] }));
   await page.reload();
   await page.getByLabel('Choose a backup file').setInputFiles(backupPath);
   await expect(page.getByText('This backup has 2 sites (1 blocked, 1 limited)')).toBeVisible();
@@ -372,8 +376,8 @@ test('the backup page saves the rules to a file and restores them, asking for th
     { domain: 'keep.test', mode: MODE.BLOCK },
     { domain: 'meter.test', mode: MODE.LIMIT, minutes: 20 },
   ]);
-  // The backup was saved before the lock existed, so restoring it brings back "no lock".
-  expect(restored.lock).toBeNull();
+  // A restore leaves the lock as it was.
+  expect(restored.lock).toEqual(lock);
 });
 
 test("the backup page explains a file it can't restore", async ({ page, extensionId }) => {

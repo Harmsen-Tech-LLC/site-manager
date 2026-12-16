@@ -45,8 +45,9 @@ To update the extension, rebuild and click reload on its card. Don't remove it: 
 erases its saved sites, and most likely its synced copy too.
 
 To keep a copy that survives that, click **Back up or restore your sites** at the bottom of the popup
-and save a backup file. Restoring one replaces your sites, reset time, and lock, so when a lock is on
-it asks for the code.
+and save a backup file. Restoring one replaces your sites and reset time, so when a lock is on it asks
+for the code. The lock code itself stays out of backups, because a short code can be guessed from its
+hash, so after a reinstall, set it again.
 
 - A site covers its subdomains: `youtube.com` also covers `www.youtube.com` and `m.youtube.com`.
 - The most specific site wins, so a 10-minute limit on `mail.google.com` still works under a block on
