@@ -46,11 +46,12 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     { scope: 'worker' },
   ],
 
-  // biome-ignore lint/correctness/noEmptyPattern: as above, no dependencies.
-  context: async ({}, use) => {
+  // deviceScaleFactor is Playwright's own option, 1 unless a file sets it.
+  context: async ({ deviceScaleFactor }, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
       locale: 'en-US',
+      deviceScaleFactor,
       args: [
         `--disable-extensions-except=${EXTENSION}`,
         `--load-extension=${EXTENSION}`,

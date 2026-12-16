@@ -68,7 +68,8 @@ Stripe handles the payment, so Rei(g)n never sees your card. Rei(g)n is made by 
   test fails if the two differ.
 - Keep calling it support, not a donation: its checkout runs through Stripe's Managed Payments, which
   doesn't allow donations.
-- Screenshots are 1280×800. The store icon is `extension/icons/icon-128.png`.
+- Upload the screenshots and the small promo tile from `store/`, in order. After a UI change, rerun
+  `npm run store-images` first. The store icon is `extension/icons/icon-128.png`.
 - The dashboard gives the extension a public key. Adding it as `key` in `manifest.json` gives every
   copy, store and unpacked, the same ID, so they share synced sites. It also changes an unpacked copy's
   ID, and Chrome treats that as a new extension with no sites. Save a backup file first, then restore
