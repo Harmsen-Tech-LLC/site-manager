@@ -300,3 +300,9 @@ button.link {
   font-size: 12px;
   text-decoration: underline;
 }
+
+/* Footer */
+.footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

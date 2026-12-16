@@ -42,6 +42,10 @@ used, the timer's position, and which groups are open stay on each computer.
 To update the extension, rebuild and click reload on its card. Don't remove it: removing an extension
 erases its saved sites, and most likely its synced copy too.
 
+To keep a copy that survives that, click **Back up or restore your sites** at the bottom of the popup
+and save a backup file. Restoring one replaces your sites, reset time, and lock, so when a lock is on
+it asks for the code.
+
 - A site covers its subdomains: `youtube.com` also covers `www.youtube.com` and `m.youtube.com`.
 - The most specific site wins, so a 10-minute limit on `mail.google.com` still works under a block on
   `google.com`.
@@ -80,10 +84,12 @@ The browser tests map every `*.test` host to a local server, so they need no net
 | `extension/background.ts` | Keeps Chrome's blocking rules in step with the site list, and counts time.                              |
 | `extension/lib.ts`        | Pure logic and types shared by every page: matching sites, usage, resets, rules, and formatting.        |
 | `extension/lock.ts`       | The lock code: what counts as loosening a rule, the salted hash, and the "Forgot code" wait.            |
+| `extension/backup.ts`     | Writes backup files, and checks every value in one before restoring it.                                 |
 | `extension/state.ts`      | Reads and saves everything the extension keeps, and decides what syncs and what stays on each computer. |
 | `extension/dom.ts`        | Typed element lookups and template filling for the popup and blocked page.                              |
 | `extension/popup.*`       | The toolbar popup.                                                                                      |
 | `extension/blocked.*`     | The page shown in place of a blocked site.                                                              |
+| `extension/options.*`     | The backup page: saves the rules to a file and restores them.                                           |
 | `extension/icons/`        | The logo (`logo.svg`: three gold links, the middle one breaking) and the PNGs rendered from it.         |
 | `extension/timer.*`       | The countdown shown on pages of sites with a limit.                                                     |
 | `scripts/build.ts`        | Bundles each script with esbuild and copies the pages, styles, and manifest into `dist/`.               |

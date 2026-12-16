@@ -10,7 +10,7 @@ import { build } from 'esbuild';
 
 const SOURCE = 'extension';
 const OUT = 'dist';
-const SCRIPTS = ['background', 'popup', 'blocked', 'timer'];
+const SCRIPTS = ['background', 'popup', 'blocked', 'options', 'timer'];
 // The oldest Chrome the manifest accepts (minimum_chrome_version).
 const TARGET = 'chrome120';
 
