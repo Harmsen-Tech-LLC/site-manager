@@ -8,6 +8,8 @@
 Rein in the sites that take your time, and reign over the rest of it. A Chrome extension that blocks
 sites outright, or gives them a daily time limit.
 
+Rei(g)n has no servers and sends nothing anywhere: see the [privacy policy](PRIVACY.md).
+
 | Popup                                                                                                                                         | On the page                                                                                                 | When time runs out                                                                                      |
 | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | <img src="docs/popup.png" alt="Popup with 18:42 left on youtube.com, a closed Blocked group, and an open Limited group of sites" width="240"> | <img src="docs/timer.png" alt="A page with a small 18:42 countdown in its bottom-right corner" width="360"> | <img src="docs/blocked.png" alt="Blocked page: That's your 15 minutes on reddit.com today" width="360"> |
