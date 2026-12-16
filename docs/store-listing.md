@@ -62,6 +62,8 @@ Stripe handles the payment, so Rei(g)n never sees your card. Rei(g)n is made by 
 
 ## Before publishing
 
+- Raise `version` in `extension/manifest.json` for an update, then run `npm run package` and upload the
+  `reign-<version>.zip` it makes.
 - If the Support link changes, change it in `extension/popup.html` and in the description above. A unit
   test fails if the two differ.
 - Keep calling it support, not a donation: its checkout runs through Stripe's Managed Payments, which

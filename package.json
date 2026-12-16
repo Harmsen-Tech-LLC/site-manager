@@ -1,6 +1,5 @@
 {
   "name": "site-blocker",
-  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +10,8 @@
     "format": "biome check --write .",
     "test": "npm run typecheck && npm run lint && node --test 'test/unit/*.test.ts'",
     "pretest:e2e": "npm run build",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "package": "npm test && npm run test:e2e && node scripts/package.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
