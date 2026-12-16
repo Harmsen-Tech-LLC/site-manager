@@ -1,0 +1,73 @@
+# Chrome Web Store listing
+
+The text for Rei(g)n's Chrome Web Store listing, kept here so it changes along with the extension. Paste
+each field into the developer dashboard.
+
+## Name and summary
+
+Both come from `extension/manifest.json`: the name is "Rei(g)n", and the summary is its `description`
+(132 characters at most), "Block sites outright, or give them a daily time limit."
+
+## Category
+
+Productivity
+
+## Description
+
+The store shows the description as plain text, so it uses capitals for headings and • for lists.
+
+```text
+Rein in the sites that take your time, and reign over the rest of your day.
+
+Rei(g)n blocks the sites you choose, or gives them a daily time limit. It's made for the moments when willpower runs low: the limit holds, so you don't have to.
+
+BLOCK OR LIMIT
+• Block a site outright, or give it a few minutes a day. While you use a limited site, a small countdown sits in the corner.
+• A site covers its subdomains, and the most specific rule wins, so you can allow 10 minutes on mail.google.com while blocking the rest of google.com.
+• When a site is blocked or its time runs out, its tabs show a calm page instead. For a limit, the page says when the site opens again.
+
+TIME THAT COUNTS FAIRLY
+• Only the tab you're looking at counts. Time stops when Chrome is in the background, when the screen locks, or when you step away.
+• Limits reset at midnight, or at a time you choose.
+
+A LOCK FOR LOW MOMENTS
+• Set a lock code, and you'll need it to remove a site, raise a limit, or move the reset time. Adding a site never needs it.
+• Forgot it? Click "Forgot code?" and the lock comes off after 24 hours.
+
+YOUR SITES STAY YOURS
+• Your sites follow you through Chrome sync, in your own Google account. Rei(g)n has no servers and sends nothing anywhere.
+• Save a backup file anytime, and restore it after a reinstall or on another computer.
+
+SUPPORT REI(G)N
+Rei(g)n is free. If it helps you, pay what you want from the Support link at the bottom of the popup, or here:
+https://buy.stripe.com/8x2dRb2ww3LobIk4I8aEE00
+Stripe handles the payment, so Rei(g)n never sees your card. Rei(g)n is made by Harmsen Tech LLC, a business, so support isn't tax-deductible.
+```
+
+## Privacy practices
+
+**Single purpose:** Block the websites you choose, or limit the time you spend on them each day.
+
+| Permission                            | Why Rei(g)n needs it                                                                                        |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `storage`                             | Saves your sites, limits, reset time, and lock, and the time you've used today.                             |
+| `alarms`                              | Counts time, resets limits each day, closes a site when its time runs out, and ends the "Forgot code" wait. |
+| `idle`                                | Stops counting time when you step away or the screen locks.                                                 |
+| `declarativeNetRequest`               | Sends a blocked site's pages to Rei(g)n's blocked page.                                                     |
+| Host permissions (every http(s) site) | Blocks or limits whichever sites you add, and shows the countdown on the ones with a limit.                 |
+
+**Data:** Rei(g)n collects nothing. Your sites stay in Chrome's own storage and Chrome sync.
+
+**Privacy policy:** https://github.com/Harmsen-Tech-LLC/site-manager/blob/main/PRIVACY.md
+
+## Before publishing
+
+- If the Support link changes, change it in `extension/popup.html` and in the description above. A unit
+  test fails if the two differ.
+- Keep calling it support, not a donation: its checkout runs through Stripe's Managed Payments, which
+  doesn't allow donations.
+- Screenshots are 1280×800. The store icon is `extension/icons/icon-128.png`.
+- The dashboard gives the extension a public key. Adding it as `key` in `manifest.json` gives every
+  copy, store and unpacked, the same ID, so they share synced sites. It also changes an unpacked copy's
+  ID, and Chrome treats that as a new extension with no sites. Save a backup file first, then restore
+  it.

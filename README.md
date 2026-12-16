@@ -98,3 +98,4 @@ The browser tests map every `*.test` host to a local server, so they need no net
 | `extension/timer.*`       | The countdown shown on pages of sites with a limit.                                                     |
 | `scripts/build.ts`        | Bundles each script with esbuild and copies the pages, styles, and manifest into `dist/`.               |
 | `scripts/render-icons.ts` | Renders the PNG icons from the logo SVGs with Playwright's Chromium.                                    |
+| `docs/store-listing.md`   | The Chrome Web Store listing text, and what to do before publishing.                                    |
