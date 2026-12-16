@@ -81,9 +81,13 @@ npm run format                   # formats the code and applies safe lint fixes 
 npm test                         # type-checks, lints, and checks formatting, then runs the unit tests
 npx playwright install chromium  # once, for the browser tests
 npm run test:e2e                 # builds, then loads the extension in Chromium and checks blocking and timing
+npm run package                  # runs every test, then zips dist/ as reign-<version>.zip for the Chrome Web Store
 ```
 
 The browser tests map every `*.test` host to a local server, so they need no network.
+
+The version lives only in `extension/manifest.json`. Raise it before packaging an update, since the store
+won't take a version it already has.
 
 | File                      | What it does                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -100,4 +104,5 @@ The browser tests map every `*.test` host to a local server, so they need no net
 | `extension/timer.*`       | The countdown shown on pages of sites with a limit.                                                     |
 | `scripts/build.ts`        | Bundles each script with esbuild and copies the pages, styles, and manifest into `dist/`.               |
 | `scripts/render-icons.ts` | Renders the PNG icons from the logo SVGs with Playwright's Chromium.                                    |
+| `scripts/package.ts`      | Zips `dist/` for the Chrome Web Store, named for the manifest's version.                                |
 | `docs/store-listing.md`   | The Chrome Web Store listing text, and what to do before publishing.                                    |
