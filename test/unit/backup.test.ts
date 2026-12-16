@@ -4,13 +4,14 @@ import type { Backup } from '../../extension/backup.ts';
 import { BACKUP_ERROR, backupFileName, backupText, parseBackup } from '../../extension/backup.ts';
 import { MODE } from '../../extension/lib.ts';
 
+const LOCK = { salt: 'c2FsdA==', hash: 'aGFzaA==' };
 const BACKUP: Backup = {
   sites: [
     { domain: 'reddit.com', mode: MODE.BLOCK },
     { domain: 'youtube.com', mode: MODE.LIMIT, minutes: 30 },
   ],
   resetMinutes: 240,
-  lock: { salt: 'c2FsdA==', hash: 'aGFzaA==' },
+  lock: LOCK,
 };
 const NOW = new Date(2026, 11, 15, 9, 30);
 const withChanges = (changes: Record<string, unknown>) =>
@@ -22,7 +23,7 @@ test('a backup restores exactly what it saved', () => {
 });
 
 test('a backup leaves out a pending "Forgot code" wait', () => {
-  const text = backupText({ ...BACKUP, lock: { ...BACKUP.lock!, resetAt: 5 } }, NOW);
+  const text = backupText({ ...BACKUP, lock: { ...LOCK, resetAt: 5 } }, NOW);
   assert.deepEqual(parseBackup(text), { backup: BACKUP });
 });
 

@@ -7,7 +7,7 @@
     "build": "node scripts/build.ts",
     "icons": "node scripts/render-icons.ts",
     "typecheck": "tsc",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
     "test": "npm run typecheck && npm run lint && node --test 'test/unit/*.test.ts'",
     "pretest:e2e": "npm run build",
