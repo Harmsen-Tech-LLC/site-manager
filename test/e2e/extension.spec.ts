@@ -386,3 +386,11 @@ test("the backup page explains a file it can't restore", async ({ page, extensio
   await expect(page.getByRole('alert')).toHaveText('This isn’t a Rei(g)n backup file.');
   await expect(page.getByRole('button', { name: 'Restore' })).toBeHidden();
 });
+
+test('the Support link in the popup opens Stripe checkout in a new tab', async ({ page, extensionId }) => {
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  const support = page.getByRole('link', { name: 'Support' });
+  await expect(support).toHaveAttribute('href', /^https:\/\/(buy|donate)\.stripe\.com\//);
+  await expect(support).toHaveAttribute('target', '_blank');
+  await expect(support).toHaveAttribute('rel', 'noopener');
+});

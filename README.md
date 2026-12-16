@@ -56,6 +56,10 @@ it asks for the code.
 - Limits reset each day at midnight, or at the time you set at the bottom of the popup. Changing it
   moves the next reset but keeps the time you've already used.
 
+If Rei(g)n helps you, **Support** at the bottom of the popup opens a Stripe checkout in a new tab, where you
+pay what you want. Stripe handles the payment, so the extension never sees your card. It goes to Harmsen
+Tech LLC, a business, so it isn't tax-deductible.
+
 ## How time is counted
 
 Time counts only for the active tab in the focused Chrome window. It stops when Chrome is in the
