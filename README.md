@@ -77,6 +77,7 @@ at least 30 seconds, so a Chrome Web Store build could run up to 30 seconds over
 npm install
 npm run build                    # builds the extension into dist/
 npm run icons                    # renders the PNG icons from extension/icons/*.svg after a logo change
+npm run store-images             # builds, then renders the Chrome Web Store screenshots and promo tile into store/
 npm run format                   # formats the code and applies safe lint fixes (Biome)
 npm test                         # type-checks, lints, and checks formatting, then runs the unit tests
 npx playwright install chromium  # once, for the browser tests
@@ -106,3 +107,4 @@ won't take a version it already has.
 | `scripts/render-icons.ts` | Renders the PNG icons from the logo SVGs with Playwright's Chromium.                                    |
 | `scripts/package.ts`      | Zips `dist/` for the Chrome Web Store, named for the manifest's version.                                |
 | `docs/store-listing.md`   | The Chrome Web Store listing text, and what to do before publishing.                                    |
+| `store/`                  | The Chrome Web Store's screenshots and small promo tile, rendered by `test/e2e/store-images.spec.ts`.   |

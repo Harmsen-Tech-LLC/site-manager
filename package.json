@@ -11,7 +11,8 @@
     "test": "npm run typecheck && npm run lint && node --test 'test/unit/*.test.ts'",
     "pretest:e2e": "npm run build",
     "test:e2e": "playwright test",
-    "package": "npm test && npm run test:e2e && node scripts/package.ts"
+    "package": "npm test && npm run test:e2e && node scripts/package.ts",
+    "store-images": "npm run build && STORE_IMAGES=1 playwright test store-images"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
