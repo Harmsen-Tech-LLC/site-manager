@@ -48,15 +48,18 @@ Stripe handles the payment, so Rei(g)n never sees your card. Rei(g)n is made by 
 
 **Single purpose:** Block the websites you choose, or limit the time you spend on them each day.
 
-| Permission                            | Why Rei(g)n needs it                                                                                        |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `storage`                             | Saves your sites, limits, reset time, and lock, and the time you've used today.                             |
-| `alarms`                              | Counts time, resets limits each day, closes a site when its time runs out, and ends the "Forgot code" wait. |
-| `idle`                                | Stops counting time when you step away or the screen locks.                                                 |
-| `declarativeNetRequest`               | Sends a blocked site's pages to Rei(g)n's blocked page.                                                     |
-| Host permissions (every http(s) site) | Blocks or limits whichever sites you add, and shows the countdown on the ones with a limit.                 |
+| Permission                            | Why Rei(g)n needs it                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`                             | Saves the user's own list of sites, their daily limits, the daily reset time, and the lock code's salted hash, plus the time used today on each limited site. Nothing leaves Chrome.                                                                                                                                                                                            |
+| `alarms`                              | Counts time on limited sites, resets limits at the user's chosen time each day, closes a site the moment its time runs out, and ends the 24-hour "Forgot code" wait.                                                                                                                                                                                                            |
+| `idle`                                | Stops counting time when the user steps away from the computer or the screen locks, so idle time isn't charged against their limit.                                                                                                                                                                                                                                             |
+| `declarativeNetRequest`               | Redirects pages of sites the user blocks, or whose daily time is used up, to Rei(g)n's own blocked page. The rules are built locally from the user's own list.                                                                                                                                                                                                                  |
+| Host permissions (every http(s) site) | The user can block or limit any site, so Rei(g)n can't know in advance which sites it must act on. It uses host access to redirect those sites to its blocked page, to check each tab's address against the user's list while counting time, and to show a small countdown on sites with a limit. It reads only page addresses, never page content, and sends nothing anywhere. |
 
-**Data:** Rei(g)n collects nothing. Your sites stay in Chrome's own storage and Chrome sync.
+**Remote code:** none. All code is bundled in the package.
+
+**Data usage:** check none of the data types, since Rei(g)n has no servers and collects nothing. Then check all three
+certifications.
 
 **Privacy policy:** https://github.com/Harmsen-Tech-LLC/site-manager/blob/main/PRIVACY.md
 
