@@ -2,6 +2,7 @@
 // the order the form shows them. No wording lives here, only where each fact goes.
 import manifest from '../extension/manifest.json' with { type: 'json' };
 import {
+  ANSWERS,
   CATEGORY,
   DATA_USAGE,
   DISTRIBUTION,
@@ -55,6 +56,7 @@ export const DESCRIPTION = [
       points.map((point) => `• ${point}`),
     ),
   ),
+  section('Questions and answers', [ANSWERS.map(({ question, answer }) => `${question}\n${answer}`).join('\n\n')]),
   section(SUPPORT.title, [SUPPORT.ask, LINKS.support, SUPPORT.terms]),
 ].join('\n\n');
 
@@ -70,6 +72,8 @@ export const TABS: Tab[] = [
       { label: 'Store icon', entry: ENTRY.UPLOAD, value: [STORE_ICON] },
       { label: 'Screenshots', entry: ENTRY.UPLOAD, value: Object.values(SCREENSHOTS).map(({ file }) => file) },
       { label: 'Small promo tile', entry: ENTRY.UPLOAD, value: [PROMO_TILE.file] },
+      { label: 'Homepage URL', entry: ENTRY.PASTE, value: LINKS.homepage, max: URL_MAX },
+      { label: 'Support URL', entry: ENTRY.PASTE, value: LINKS.help, max: URL_MAX },
     ],
   },
   {

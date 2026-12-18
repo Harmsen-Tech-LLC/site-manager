@@ -9,31 +9,31 @@ Every field of Rei(g)n's listing in the developer dashboard, tab by tab. Before 
 
 ### Title from package
 
-Comes from `extension/manifest.json`, in the uploaded ZIP (7 of 75 characters):
+Comes from `extension/manifest.json`, in the uploaded ZIP (38 of 75 characters):
 
 ```text
-Rei(g)n
+Rei(g)n: Website Blocker & Time Limits
 ```
 
 ### Summary from package
 
-Comes from `extension/manifest.json`, in the uploaded ZIP (54 of 132 characters):
+Comes from `extension/manifest.json`, in the uploaded ZIP (131 of 132 characters):
 
 ```text
-Block sites outright, or give them a daily time limit.
+Website blocker with daily time limits. Block distracting sites, or cap them at a few minutes a day. Free, no account, no tracking.
 ```
 
 ### Description
 
-Paste (1649 of 16000 characters):
+Paste (2408 of 16000 characters):
 
 ```text
-Rein in the sites that take your time, and reign over the rest of your day.
+Rei(g)n (say "reign") is a free website blocker for Chrome. Block distracting websites outright, or give each one a daily time limit, with a countdown on the page.
 
-Rei(g)n blocks the sites you choose, or gives them a daily time limit. It's made for the moments when willpower runs low: the limit holds, so you don't have to.
+Rein in the sites that take your time, and reign over the rest of your day. It's made for the moments when willpower runs low: the limit holds, so you can stay focused.
 
-BLOCK OR LIMIT
-• Block a site outright, or give it a few minutes a day. While you use a limited site, a small countdown sits in the corner.
+BLOCK WEBSITES OR LIMIT TIME
+• Block a site outright, or limit time on it to a few minutes a day. While you use a limited site, a small countdown sits in the corner.
 • A site covers its subdomains, and the most specific rule wins, so you can allow 10 minutes on mail.google.com while blocking the rest of google.com.
 • When a site is blocked or its time runs out, its tabs show a calm page instead. For a limit, the page says when the site opens again.
 
@@ -48,6 +48,19 @@ A LOCK FOR LOW MOMENTS
 YOUR SITES STAY YOURS
 • Your sites follow you through Chrome sync, in your own Google account. Rei(g)n has no servers and sends nothing anywhere.
 • Save a backup file anytime, and restore it after a reinstall or on another computer.
+
+QUESTIONS AND ANSWERS
+How do I limit my time on YouTube?
+Open YouTube, click the Rei(g)n button in Chrome's toolbar, enter the minutes you want each day, and click Set limit. It works the same on any site.
+
+Do I need an account?
+No. There's no sign-up. If Chrome sync is on, your sites follow the Google account you already use in Chrome.
+
+Does it track my browsing?
+No. It checks each tab's address against your list inside Chrome, and keeps no history of where you've been.
+
+Can I get around it?
+Yes, if you try. The lock code guards your rules, but you can still turn the extension off in Chrome. It's a speed bump, not a guarantee.
 
 SUPPORT REI(G)N
 Rei(g)n is free. If it helps you, pay what you want from the Support link at the bottom of the popup, or here:
@@ -93,6 +106,22 @@ Upload, in order:
 
 - `store/promo-small.png`
 
+### Homepage URL
+
+Paste (48 of 2048 characters):
+
+```text
+https://github.com/Harmsen-Tech-LLC/site-manager
+```
+
+### Support URL
+
+Paste (55 of 2048 characters):
+
+```text
+https://github.com/Harmsen-Tech-LLC/site-manager/issues
+```
+
 ## Privacy
 
 ### Single purpose description
@@ -105,18 +134,18 @@ Block the websites you choose, or limit the time you spend on them each day.
 
 ### storage justification
 
-Paste (180 of 1000 characters):
+Paste (279 of 1000 characters):
 
 ```text
-Saves the user's own list of sites, their daily limits, the daily reset time, and the lock code's salted hash, plus the time used today on each limited site. Nothing leaves Chrome.
+Saves the user's own list of sites, their daily limits, the daily reset time, and the lock code's salted hash, plus the time used today on each limited site. Chrome sync may copy everything but the time used to the user's own Google account. Nothing is sent to us or anyone else.
 ```
 
 ### alarms justification
 
-Paste (164 of 1000 characters):
+Paste (158 of 1000 characters):
 
 ```text
-Counts time on limited sites, resets limits at the user's chosen time each day, closes a site the moment its time runs out, and ends the 24-hour "Forgot code" wait.
+Counts time on limited sites, resets limits at the user's chosen time each day, closes a site when its time runs out, and ends the 24-hour "Forgot code" wait.
 ```
 
 ### idle justification
