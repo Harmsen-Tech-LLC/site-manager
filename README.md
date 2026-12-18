@@ -79,6 +79,7 @@ npm install
 npm run build                    # builds the extension into dist/
 npm run icons                    # renders the PNG icons from extension/icons/*.svg after a logo change
 npm run store-images             # builds, then renders the Chrome Web Store screenshots and promo tile into store/
+npm run listing                  # writes docs/store-listing.md from listing/ after a change to the listing or manifest
 npm run format                   # formats the code and applies safe lint fixes (Biome)
 npm test                         # type-checks, lints, and checks formatting, then runs the unit tests
 npx playwright install chromium  # once, for the browser tests
@@ -107,5 +108,10 @@ won't take a version it already has.
 | `scripts/build.ts`        | Bundles each script with esbuild and copies the pages, styles, and manifest into `dist/`.               |
 | `scripts/render-icons.ts` | Renders the PNG icons from the logo SVGs with Playwright's Chromium.                                    |
 | `scripts/package.ts`      | Zips `dist/` for the Chrome Web Store, named for the manifest's version.                                |
-| `docs/store-listing.md`   | The Chrome Web Store listing text, and what to do before publishing.                                    |
+| `listing/facts.ts`        | What the store listing says, each fact once, and the store images' captions.                            |
+| `listing/fields.ts`       | Maps those facts onto the Chrome Web Store form, tab by tab.                                            |
+| `listing/render.ts`       | Lays out the mapped fields as `docs/store-listing.md`.                                                  |
+| `scripts/listing.ts`      | Writes `docs/store-listing.md`.                                                                         |
+| `docs/store-listing.md`   | Generated: every field of the Chrome Web Store form, ready to paste.                                    |
+| `docs/publishing.md`      | What to do before publishing an update.                                                                 |
 | `store/`                  | The Chrome Web Store's screenshots and small promo tile, rendered by `test/e2e/store-images.spec.ts`.   |
