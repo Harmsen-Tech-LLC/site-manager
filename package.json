@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node scripts/build.ts",
     "icons": "node scripts/render-icons.ts",
+    "listing": "node scripts/listing.ts",
     "typecheck": "tsc",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",

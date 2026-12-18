@@ -16,5 +16,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["extension", "scripts", "test", "playwright.config.ts"]
+  "include": ["extension", "listing", "scripts", "test", "playwright.config.ts"]
 }

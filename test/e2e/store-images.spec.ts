@@ -8,13 +8,13 @@ import { chromium } from '@playwright/test';
 import type { Site } from '../../extension/lib.ts';
 import { MINUTE_MS, MODE, nextReset, SECOND_MS } from '../../extension/lib.ts';
 import { makeLock } from '../../extension/lock.ts';
+import { PROMO_TILE, SCREENSHOTS, type StoreImage } from '../../listing/facts.ts';
 import { expect, test } from './fixtures.ts';
 
 test.skip(!process.env.STORE_IMAGES, 'Store images render only through npm run store-images.');
 // Screens are captured at 2x, so they stay sharp once placed in a 1x frame.
 test.use({ deviceScaleFactor: 2 });
 
-const OUT = 'store';
 const FRAME = { width: 1280, height: 800 };
 const PROMO = { width: 440, height: 280 };
 // The store shows screenshots at half size, so screens are cropped to what
@@ -52,7 +52,7 @@ interface Screen {
 }
 
 /** A store screenshot: the caption at the left, the screen at the right. */
-function frame(title: string, text: string, screen: Screen, shownWidth: number): string {
+function frame({ title, text }: StoreImage, screen: Screen, shownWidth: number): string {
   const scale = shownWidth / screen.width;
   const top = screen.crop ? screen.crop.top * scale : 0;
   const height = screen.crop ? `${(screen.crop.bottom - screen.crop.top) * scale}px` : 'auto';
@@ -80,7 +80,7 @@ function promo(): string {
       display: grid; place-content: center; justify-items: center; gap: 14px; }
     svg { width: 300px; height: auto; }
     p { font-size: 17px; color: var(--muted); margin: 0; }
-  </style>${readFileSync('docs/wordmark.svg', 'utf8')}<p>Rein in the sites that take your time.</p>`;
+  </style>${readFileSync('docs/wordmark.svg', 'utf8')}<p>${PROMO_TILE.text}</p>`;
 }
 
 async function render(html: string, size: { width: number; height: number }, path: string): Promise<void> {
@@ -123,13 +123,12 @@ test('store images', async ({ page, context, serviceWorker, setSites, site, exte
   await page.locator('details[data-group="block"] summary').click();
   await render(
     frame(
-      'Give a site a few minutes a day.',
-      'Or block it outright. Rei(g)n keeps the time, so you don’t have to.',
+      SCREENSHOTS.limits,
       { png: await page.screenshot({ fullPage: true }), width: POPUP_WIDTH, crop: await span(page, 'body', '.sites') },
       POPUP_SHOWN,
     ),
     FRAME,
-    `${OUT}/1-limits.png`,
+    SCREENSHOTS.limits.file,
   );
 
   // 2. The countdown on a limited site's page.
@@ -144,14 +143,9 @@ test('store images', async ({ page, context, serviceWorker, setSites, site, exte
   await expect(article.locator('body > *').last()).toBeAttached();
   await article.waitForTimeout(SECOND_MS);
   await render(
-    frame(
-      'A small countdown, right on the page.',
-      'Drag it to any corner. Time counts only while you’re actually there.',
-      { png: await article.screenshot(), width: PAGE.width },
-      PAGE_SHOWN,
-    ),
+    frame(SCREENSHOTS.countdown, { png: await article.screenshot(), width: PAGE.width }, PAGE_SHOWN),
     FRAME,
-    `${OUT}/2-countdown.png`,
+    SCREENSHOTS.countdown.file,
   );
   await article.close();
   await setSites(SITES, usage);
@@ -161,14 +155,9 @@ test('store images', async ({ page, context, serviceWorker, setSites, site, exte
   await page.goto(`chrome-extension://${extensionId}/blocked.html?site=reddit.com`);
   await expect(page.getByText('That’s your 15 minutes')).toBeVisible();
   await render(
-    frame(
-      'When time’s up, it’s up.',
-      'The site opens again at your daily reset, not a minute sooner.',
-      { png: await page.screenshot(), width: PAGE.width },
-      PAGE_SHOWN,
-    ),
+    frame(SCREENSHOTS.timesUp, { png: await page.screenshot(), width: PAGE.width }, PAGE_SHOWN),
     FRAME,
-    `${OUT}/3-times-up.png`,
+    SCREENSHOTS.timesUp.file,
   );
 
   // 4. The lock, from the site list down.
@@ -178,8 +167,7 @@ test('store images', async ({ page, context, serviceWorker, setSites, site, exte
   await expect(page.getByText('Locked. Enter the code')).toBeVisible();
   await render(
     frame(
-      'A lock for low moments.',
-      'Set a code, and loosening a rule needs it. Adding one never does.',
+      SCREENSHOTS.lock,
       {
         png: await page.screenshot({ fullPage: true }),
         width: POPUP_WIDTH,
@@ -188,7 +176,7 @@ test('store images', async ({ page, context, serviceWorker, setSites, site, exte
       POPUP_SHOWN,
     ),
     FRAME,
-    `${OUT}/4-lock.png`,
+    SCREENSHOTS.lock.file,
   );
   await serviceWorker.evaluate(() => chrome.storage.sync.set({ lock: null }));
 
@@ -208,8 +196,7 @@ test('store images', async ({ page, context, serviceWorker, setSites, site, exte
   await expect(page.getByText('This backup has')).toBeVisible();
   await render(
     frame(
-      'Your sites, kept safe.',
-      'They follow you through Chrome sync, and a backup file restores them anywhere.',
+      SCREENSHOTS.backup,
       {
         png: await page.screenshot({ fullPage: true }),
         width: BACKUP_WIDTH,
@@ -218,8 +205,8 @@ test('store images', async ({ page, context, serviceWorker, setSites, site, exte
       BACKUP_SHOWN,
     ),
     FRAME,
-    `${OUT}/5-backup.png`,
+    SCREENSHOTS.backup.file,
   );
 
-  await render(promo(), PROMO, `${OUT}/promo-small.png`);
+  await render(promo(), PROMO, PROMO_TILE.file);
 });
