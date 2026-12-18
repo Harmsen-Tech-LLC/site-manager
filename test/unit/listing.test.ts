@@ -37,10 +37,11 @@ test('the listing gives a reason for exactly the permissions the manifest asks f
   assert.deepEqual(Object.keys(PERMISSION_REASONS).sort(), [...manifest.permissions].sort());
 });
 
-test('the description repeats no search phrase often enough to be keyword spam', () => {
+test('the description uses every search phrase, but none often enough to be keyword spam', () => {
   const text = DESCRIPTION.toLowerCase();
   for (const phrase of SEARCH_PHRASES) {
     const count = text.split(phrase).length - 1;
+    assert.ok(count > 0, `"${phrase}" never appears`);
     assert.ok(count <= PHRASE_MAX, `"${phrase}" appears ${count} times`);
   }
 });
