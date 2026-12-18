@@ -5,8 +5,10 @@
   <img src="docs/wordmark.svg" alt="Rei(g)n" height="56">
 </picture>
 
-Rein in the sites that take your time, and reign over the rest of it. A Chrome extension that blocks
-sites outright, or gives them a daily time limit.
+Rei(g)n (say "reign") is a free website blocker for Chrome. Block distracting websites outright, or give
+each one a daily time limit, with a countdown on the page.
+
+**[Add Rei(g)n to Chrome](https://chromewebstore.google.com/detail/reign/fekdejmbgogahponmkcfinbefehklmji)**
 
 Rei(g)n has no servers and sends nothing anywhere: see the [privacy policy](PRIVACY.md).
 
@@ -16,10 +18,15 @@ Rei(g)n has no servers and sends nothing anywhere: see the [privacy policy](PRIV
 
 ## Install
 
+Add it from the
+[Chrome Web Store](https://chromewebstore.google.com/detail/reign/fekdejmbgogahponmkcfinbefehklmji), then
+pin Rei(g)n from the puzzle-piece menu so its button stays in the toolbar.
+
+Or build it from source:
+
 1. Open `chrome://extensions` and turn on **Developer mode** (top right).
 2. Run `npm install && npm run build` in this repo. It builds the extension into `dist/`.
 3. Click **Load unpacked** and choose the `dist` folder in this repo.
-4. Pin Rei(g)n from the puzzle-piece menu so its button stays in the toolbar.
 
 After changing the code, run `npm run build` again, then click the reload arrow on the extension's card.
 
@@ -32,8 +39,8 @@ Limited groups; click a group's name to open or close it, and the popup remember
 To keep yourself honest, set a **lock code** at the bottom of the popup. While it's locked, you can
 still add sites and lower limits, but removing a site, raising a limit, turning a block into a limit,
 adding a limit on a subdomain of a listed site, or moving the reset time needs the code. Entering it unlocks the popup until you close it. The code is
-stored only as a salted hash. It's a speed bump, not a guarantee: you can still turn the extension off
-in `chrome://extensions`. If you forget the code, click **Forgot code?**: the lock clears itself 24
+stored only as a salted hash. Chrome still lets you turn the extension off in `chrome://extensions`,
+so you stay in charge. If you forget the code, click **Forgot code?**: the lock clears itself 24
 hours later, and entering the code or clicking **Keep the lock** before then cancels it.
 
 Your sites, limits, reset time, and lock are saved in Chrome sync, so they follow you to other computers
@@ -41,7 +48,8 @@ signed in to the same Google account. (An unpacked copy only shares them with co
 same folder path, since that path sets its ID.) With sync off, Chrome keeps them on this computer. Time
 used, the timer's position, and which groups are open stay on each computer.
 
-To update the extension, rebuild and click reload on its card. Don't remove it: removing an extension
+Chrome updates the store version by itself. To update one built from source, rebuild and click reload on
+its card. Don't remove either one to update it: removing an extension
 erases its saved sites, and most likely its synced copy too.
 
 To keep a copy that survives that, click **Back up or restore your sites** at the bottom of the popup
