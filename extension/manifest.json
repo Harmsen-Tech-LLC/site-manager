@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Rei(g)n: Website Blocker & Time Limits",
   "short_name": "Rei(g)n",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Website blocker with daily time limits. Block distracting sites, or cap them at a few minutes a day. Free, no account, no tracking.",
   "minimum_chrome_version": "120",
   "icons": {
