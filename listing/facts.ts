@@ -4,11 +4,14 @@
 // Chrome reads them there.
 import manifest from '../extension/manifest.json' with { type: 'json' };
 
-const NAME = manifest.name;
+// The full name is the store's title; the short one is what we call it in a sentence.
+const NAME = manifest.short_name;
 const PUBLISHER = 'Harmsen Tech LLC';
 const REPO = 'https://github.com/Harmsen-Tech-LLC/site-manager';
 
 export const LINKS = {
+  homepage: REPO,
+  help: `${REPO}/issues`,
   privacyPolicy: `${REPO}/blob/main/PRIVACY.md`,
   // Also in extension/popup.html; a unit test fails if the two differ.
   support: 'https://buy.stripe.com/8x2dRb2ww3LobIk4I8aEE00',
@@ -23,8 +26,9 @@ export const SINGLE_PURPOSE = 'Block the websites you choose, or limit the time 
 export const TAGLINE = 'Rein in the sites that take your time';
 
 export const INTRO = [
-  `${TAGLINE}, and reign over the rest of your day.`,
-  `${NAME} blocks the sites you choose, or gives them a daily time limit. It's made for the moments when willpower runs low: the limit holds, so you don't have to.`,
+  // First, so a search result or an assistant can quote it alone.
+  `${NAME} (say "reign") is a free website blocker for Chrome. Block distracting websites outright, or give each one a daily time limit, with a countdown on the page.`,
+  `${TAGLINE}, and reign over the rest of your day. It's made for the moments when willpower runs low: the limit holds, so you can stay focused.`,
 ];
 
 export interface FeatureGroup {
@@ -34,9 +38,9 @@ export interface FeatureGroup {
 
 export const FEATURES: FeatureGroup[] = [
   {
-    title: 'Block or limit',
+    title: 'Block websites or limit time',
     points: [
-      'Block a site outright, or give it a few minutes a day. While you use a limited site, a small countdown sits in the corner.',
+      'Block a site outright, or limit time on it to a few minutes a day. While you use a limited site, a small countdown sits in the corner.',
       'A site covers its subdomains, and the most specific rule wins, so you can allow 10 minutes on mail.google.com while blocking the rest of google.com.',
       'When a site is blocked or its time runs out, its tabs show a calm page instead. For a limit, the page says when the site opens again.',
     ],
@@ -64,6 +68,34 @@ export const FEATURES: FeatureGroup[] = [
   },
 ];
 
+export interface Answer {
+  question: string;
+  answer: string;
+}
+
+/** Questions people ask before installing, answered so each stands alone. */
+export const ANSWERS: Answer[] = [
+  {
+    question: 'How do I limit my time on YouTube?',
+    answer: `Open YouTube, click the ${NAME} button in Chrome's toolbar, enter the minutes you want each day, and click Set limit. It works the same on any site.`,
+  },
+  {
+    question: 'Do I need an account?',
+    answer:
+      "No. There's no sign-up. If Chrome sync is on, your sites follow the Google account you already use in Chrome.",
+  },
+  {
+    question: 'Does it track my browsing?',
+    answer:
+      "No. It checks each tab's address against your list inside Chrome, and keeps no history of where you've been.",
+  },
+  {
+    question: 'What does the lock code do?',
+    answer:
+      'It holds your rules in place. Removing a site or raising a limit needs the code, so changing your mind takes a deliberate step. Chrome still lets you turn the extension off, so you stay in charge.',
+  },
+];
+
 // Support, never a donation: the checkout runs through Stripe's Managed
 // Payments, which doesn't allow donations.
 export const SUPPORT = {
@@ -75,9 +107,9 @@ export const SUPPORT = {
 /** Why each of the manifest's permissions is needed. A unit test matches the two lists. */
 export const PERMISSION_REASONS: Record<string, string> = {
   storage:
-    "Saves the user's own list of sites, their daily limits, the daily reset time, and the lock code's salted hash, plus the time used today on each limited site. Nothing leaves Chrome.",
+    "Saves the user's own list of sites, their daily limits, the daily reset time, and the lock code's salted hash, plus the time used today on each limited site. Chrome sync may copy everything but the time used to the user's own Google account. Nothing is sent to us or anyone else.",
   alarms:
-    'Counts time on limited sites, resets limits at the user\'s chosen time each day, closes a site the moment its time runs out, and ends the 24-hour "Forgot code" wait.',
+    'Counts time on limited sites, resets limits at the user\'s chosen time each day, closes a site when its time runs out, and ends the 24-hour "Forgot code" wait.',
   idle: "Stops counting time when the user steps away from the computer or the screen locks, so idle time isn't charged against their limit.",
   declarativeNetRequest: `Redirects pages of sites the user blocks, or whose daily time is used up, to ${NAME}'s own blocked page. The rules are built locally from the user's own list.`,
 };
